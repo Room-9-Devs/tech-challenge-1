@@ -1,0 +1,106 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+    # Uma tag de versão (ex.: v1.2.0) publica a imagem com essa versão
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Build da aplicação
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Instalação das dependências
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+  tests:
+    name: Testes
+    needs: build
+    uses: ./.github/workflows/tests.yml
+
+  security:
+    name: Vulnerabilidades
+    needs: build
+    uses: ./.github/workflows/trivy.yml
+
+  docker:
+    name: Imagem Docker
+    needs: [tests, security]
+    # Condição explícita: o trivy.yml pula o job "image" quando é chamado pelo CI
+    if: ${{ !cancelled() && needs.tests.result == 'success' && needs.security.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/room-9-devs/tech-challenge-backend
+      # Manter igual ao TRIVY_VERSION de trivy.yml
+      TRIVY_VERSION: v0.76.0
+      # PRs e a develop constroem e analisam a imagem, mas não publicam
+      PUBLISH: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - name: Build da imagem
+        run: docker build --target production -t "$IMAGE:sha-$GITHUB_SHA" ./backend
+
+      - name: Trivy image scan
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: ${{ env.TRIVY_VERSION }}
+          scan-type: image
+          image-ref: ${{ env.IMAGE }}:sha-${{ github.sha }}
+          trivy-config: trivy.yaml
+          scanners: vuln,secret
+
+      - name: Login no GitHub Container Registry
+        if: env.PUBLISH == 'true'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # sha-<commit> identifica o commit; a tag git vira a versão; latest acompanha a main
+      - name: Publicação da imagem
+        if: env.PUBLISH == 'true'
+        run: |
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            ALIAS="$GITHUB_REF_NAME"
+          else
+            ALIAS="latest"
+          fi
+          docker tag "$IMAGE:sha-$GITHUB_SHA" "$IMAGE:$ALIAS"
+          docker push "$IMAGE:sha-$GITHUB_SHA"
+          docker push "$IMAGE:$ALIAS"
+          {
+            echo "### Imagem publicada"
+            echo "- \`$IMAGE:sha-$GITHUB_SHA\`"
+            echo "- \`$IMAGE:$ALIAS\`"
+          } >> "$GITHUB_STEP_SUMMARY"
