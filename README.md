@@ -519,12 +519,28 @@ A configuração fica em `backend/sonar-project.properties`. As migrations ficam
 análise, e bootstrap, módulos, seeds e scripts de banco ficam fora da cobertura. O token
 nunca deve ser versionado. A decisão está no [ADR-013](docs/adr/adr-013-analise-estatica-sonarqube.md).
 
+### Pipeline de CI/CD
+
+| Workflow | Quando roda | O que faz |
+|---|---|---|
+| [ci.yml](.github/workflows/ci.yml) | PR, push para `main`/`develop` e tags `v*` | Build da aplicação, chamada dos dois workflows abaixo e, se ambos passarem, build, análise e publicação da imagem Docker |
+| [tests.yml](.github/workflows/tests.yml) | Chamado pelo `ci.yml` e sob demanda | Testes unitários e de integração (Jest) |
+| [trivy.yml](.github/workflows/trivy.yml) | Chamado pelo `ci.yml`, semanalmente e sob demanda | Análise de vulnerabilidades |
+
+A imagem é publicada em `ghcr.io/room-9-devs/tech-challenge-backend` com as tags:
+
+- `sha-<commit>`: em todo push para `main` e em toda tag `v*`
+- `vX.Y.Z`: ao enviar uma tag git de versão (ex.: `git tag v1.0.0 && git push origin v1.0.0`)
+- `latest`: último push para `main`
+
+No Kubernetes, use `vX.Y.Z` ou `sha-<commit>`, e não `latest`, para saber qual versão está rodando e poder voltar a uma anterior.
+
 ### Análise de vulnerabilidades (Trivy)
 
-O [Trivy](https://trivy.dev) roda no GitHub Actions ([.github/workflows/trivy.yml](.github/workflows/trivy.yml)) em todo PR, em push para `main`/`develop`, semanalmente e sob demanda. São dois jobs:
+O [Trivy](https://trivy.dev) roda no GitHub Actions ([.github/workflows/trivy.yml](.github/workflows/trivy.yml)) em todo PR e em push para `main`/`develop` (chamado pelo `ci.yml`), semanalmente e sob demanda. São duas análises:
 
 - **Repositório**: vulnerabilidades no `package-lock.json`, secrets commitados e misconfig de `Dockerfile`/`docker-compose.yml`
-- **Imagem**: build da imagem do backend e scan de vulnerabilidades do SO base e dos pacotes Node
+- **Imagem**: build da imagem do backend e scan de vulnerabilidades do SO base e dos pacotes Node. No CI, é feita pelo `ci.yml` na própria imagem que será publicada
 
 O pipeline falha quando há achados `HIGH` ou `CRITICAL` com correção disponível. As regras ficam em [trivy.yaml](trivy.yaml) e exceções aceitas em [.trivyignore](.trivyignore) (sempre com justificativa). A decisão está no [ADR-014](docs/adr/adr-014-analise-vulnerabilidades-trivy.md) e o resultado da análise, em [docs/reports](docs/reports/README.md).
 
@@ -548,7 +564,7 @@ O comando sai com código 1 se houver achados `HIGH`/`CRITICAL`. A primeira exec
 
 ```
 .
-├── .github/workflows/          # pipeline do Trivy
+├── .github/workflows/          # CI, testes e Trivy
 ├── backend/
 │   ├── src/
 │   │   ├── domain/
