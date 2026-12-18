@@ -1,9 +1,8 @@
 name: Trivy Security Scan
 
 on:
-  push:
-    branches: [main, develop]
-  pull_request:
+  # Push e pull request chegam pelo ci.yml
+  workflow_call:
   schedule:
     # Toda segunda às 06:00 (BRT) para pegar CVEs novas em dependências já mergeadas
     - cron: "0 9 * * 1"
@@ -11,10 +10,6 @@ on:
 
 permissions:
   contents: read
-
-concurrency:
-  group: trivy-${{ github.ref }}
-  cancel-in-progress: true
 
 env:
   # Versão do binário do Trivy. Evite 0.69.4–0.69.6 (comprometidas, CVE-2026-33634).
@@ -39,13 +34,15 @@ jobs:
 
   image:
     name: Imagem Docker do backend
+    # No CI, quem analisa a imagem é o job "docker" do ci.yml, antes de publicá-la
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
       - name: Build da imagem
-        run: docker build -t tech-challenge-backend:${{ github.sha }} ./backend
+        run: docker build --target production -t tech-challenge-backend:${{ github.sha }} ./backend
 
       - name: Trivy image scan
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
