@@ -545,14 +545,14 @@ nunca deve ser versionado. A decisão está no [ADR-013](docs/adr/adr-013-analis
 
 | Workflow | Quando roda | O que faz |
 |---|---|---|
-| [ci.yml](.github/workflows/ci.yml) | PR, push para `main`/`develop` e tags `v*` | Build da aplicação, chamada dos dois workflows abaixo e, se ambos passarem, build, análise e publicação da imagem Docker |
+| [ci.yml](.github/workflows/ci.yml) | PR, push para `main`/`develop` e publicação de release | Build da aplicação, chamada dos dois workflows abaixo e, se ambos passarem, build, análise e publicação da imagem Docker |
 | [tests.yml](.github/workflows/tests.yml) | Chamado pelo `ci.yml` e sob demanda | Testes unitários e de integração (Jest) |
 | [trivy.yml](.github/workflows/trivy.yml) | Chamado pelo `ci.yml`, semanalmente e sob demanda | Análise de vulnerabilidades |
 
 A imagem é publicada em `ghcr.io/room-9-devs/tech-challenge-backend` com as tags:
 
-- `sha-<commit>`: em todo push para `main` e em toda tag `v*`
-- `vX.Y.Z`: ao enviar uma tag git de versão (ex.: `git tag v1.0.0 && git push origin v1.0.0`)
+- `sha-<commit>`: em todo push para `main` e em toda release publicada
+- `vX.Y.Z`: ao publicar uma release nova no GitHub com a tag da versão (ex.: `gh release create v1.0.0 --generate-notes`)
 - `latest`: último push para `main`
 
 No Kubernetes, use `vX.Y.Z` ou `sha-<commit>`, e não `latest`, para saber qual versão está rodando e poder voltar a uma anterior.
