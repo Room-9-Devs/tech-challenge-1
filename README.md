@@ -557,6 +557,8 @@ A imagem é publicada em `ghcr.io/room-9-devs/tech-challenge-backend` com as tag
 
 No Kubernetes, use `vX.Y.Z` ou `sha-<commit>`, e não `latest`, para saber qual versão está rodando e poder voltar a uma anterior.
 
+A escolha do GitHub Actions em vez do Jenkins está no [ADR-018](docs/adr/adr-018-github-actions-ci-cd.md).
+
 ### Análise de vulnerabilidades (Trivy)
 
 O [Trivy](https://trivy.dev) roda no GitHub Actions ([.github/workflows/trivy.yml](.github/workflows/trivy.yml)) em todo PR e em push para `main`/`develop` (chamado pelo `ci.yml`), semanalmente e sob demanda. São duas análises:
