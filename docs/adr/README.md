@@ -21,6 +21,7 @@ Registro das decisões de arquitetura do **Sistema de Gestão da Oficina Mecâni
 | [ADR-015](adr-015-gateway-api-vs-ingress.md) | Gateway API em vez de Ingress para a Entrada do Cluster | Aprovado | 18/12/2026 |
 | [ADR-016](adr-016-banco-externo-ao-cluster.md) | Banco de Dados Externo ao Cluster Kubernetes (RDS) | Aprovado | 18/12/2026 |
 | [ADR-017](adr-017-kustomize.md) | Kustomize para Organizar os Manifestos Kubernetes | Aprovado | 18/12/2026 |
+| [ADR-018](adr-018-github-actions-ci-cd.md) | GitHub Actions em vez de Jenkins para o Pipeline de CI/CD | Aprovado | 19/12/2026 |
 
 A justificativa da escolha do banco de dados está no [ADR-002](adr-002-banco-dados.md).
 
