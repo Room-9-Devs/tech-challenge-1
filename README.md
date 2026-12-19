@@ -213,6 +213,7 @@ As decisões estão registradas em [ADRs](docs/adr/README.md). As principais:
 - Jest (testes unitários e de integração)
 - ESLint + Prettier
 - Docker + Docker Compose
+- Kubernetes (Kustomize, HPA, Gateway API), testado no kind
 - SonarQube (análise estática) e Trivy (análise de vulnerabilidades)
 
 ## Banco de dados
@@ -324,6 +325,27 @@ npm run migration:revert
 ```
 
 **Importante**: `synchronize: false` está configurado. Nunca utilize `synchronize: true` em produção.
+
+### Execução no Kubernetes
+
+Os manifestos ficam em [k8s/](docs/k8s/README.md) e são organizados com **Kustomize** ([ADR-017](docs/adr/adr-017-kustomize.md)): uma `base` comum e um `overlay` por ambiente. Eles definem Deployment (2 réplicas iniciais, probes, *requests* e *limits*), Service, ConfigMap, Secret, HPA (2 a 6 réplicas por CPU e memória), PodDisruptionBudget e a entrada pela **Gateway API** ([ADR-015](docs/adr/adr-015-gateway-api-vs-ingress.md)). O PostgreSQL fica fora do cluster, como o RDS da AWS ([ADR-016](docs/adr/adr-016-banco-externo-ao-cluster.md)); localmente, um container simula o RDS.
+
+Pré-requisitos: Docker, [kind](https://kind.sigs.k8s.io/) e `kubectl`. Para subir o cluster local completo (cluster, banco, metrics-server, Envoy Gateway, imagem e aplicação):
+
+```bash
+bash k8s/scripts/kind-up.sh
+
+curl http://localhost:8080/health   # {"status":"ok"}
+# Swagger: http://localhost:8080/docs
+
+bash k8s/scripts/seed.sh            # cria os usuários de demonstração (Job, sem concorrência)
+
+bash k8s/scripts/kind-down.sh       # encerrar
+```
+
+Comandos do Kustomize (`kubectl kustomize`, `apply -k`, `diff -k`, `delete -k`), o passo a passo manual, o teste do HPA, a troca de versão da imagem, a configuração de segredos e as limitações conhecidas estão em [docs/k8s/README.md](docs/k8s/README.md).
+
+A API expõe `GET /health` (liveness) e `GET /health/ready` (readiness, verifica o banco), usados pelas probes. As variáveis opcionais `DATABASE_SSL` (TLS no banco, obrigatório no RDS) e `TRUST_PROXY` (IP real do cliente atrás do Gateway) estão no [.env.example](backend/.env.example).
 
 ## Usuários de demonstração e autenticação
 
@@ -600,6 +622,7 @@ O comando sai com código 1 se houver achados `HIGH`/`CRITICAL`. A primeira exec
 │   ├── tsconfig.json / tsconfig.test.json
 │   └── sonar-project.properties
 ├── docs/                        # documentação (ver abaixo)
+├── k8s/                         # manifestos Kubernetes (Kustomize): base, overlays, infra, banco local e scripts
 ├── docker-compose.yml
 ├── trivy.yaml / .trivyignore
 └── README.md
@@ -628,8 +651,9 @@ O índice completo está em [docs/README.md](docs/README.md):
 | [DDD](docs/ddd/README.md) | Event Storming, modelo de domínio, eventos, Linguagem Ubíqua e glossário |
 | [C4](docs/c4/README.md) | Arquitetura em quatro níveis: contexto, containers, componentes e código |
 | [Modelo de dados](docs/database/README.md) | DER conceitual e DER físico |
-| [ADRs](docs/adr/README.md) | As 14 decisões de arquitetura |
+| [ADRs](docs/adr/README.md) | As 17 decisões de arquitetura |
 | [DAS](docs/das/README.md) | Design Approval Sheet: escopo, arquitetura, diagrama de sequência, riscos e mitigações e checklist de qualidade |
+| [Kubernetes](docs/k8s/README.md) | Manifestos (Kustomize), cluster local com kind, HPA, Gateway API e seed |
 | [API](docs/api/README.md) | Swagger, coleção do Postman e usuários de demonstração |
 | [Relatórios](docs/reports/README.md) | Relatórios de testes E2E e evidências de qualidade e segurança |
 

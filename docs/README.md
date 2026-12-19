@@ -8,8 +8,9 @@ Documentação do **Sistema de Gestão da Oficina Mecânica**, o back-end (MVP) 
 | [ddd](ddd/README.md) | Documentação de Domain-Driven Design: Event Storming, Domain Storytelling, modelo de domínio (bounded contexts, Context Map, agregados, entidades e objetos de valor), eventos de domínio, Linguagem Ubíqua, glossário e relação com o código. |
 | [c4](c4/README.md) | Arquitetura no modelo C4: contexto, containers, componentes e código (componente Ordem de Serviço). |
 | [database](database/README.md) | Modelo de dados: DER conceitual e DER físico (PostgreSQL), referências polimórficas, constraints e índices. |
-| [adr](adr/README.md) | Architecture Decision Records: as 14 decisões de arquitetura, como framework, banco de dados, arquitetura, e-mails, HATEOAS, reserva de estoque e análise de vulnerabilidades. |
+| [adr](adr/README.md) | Architecture Decision Records: as 17 decisões de arquitetura, como framework, banco de dados, arquitetura, e-mails, HATEOAS, reserva de estoque, análise de vulnerabilidades, Gateway API, banco externo ao cluster e Kustomize. |
 | [das](das/README.md) | Design Approval Sheet: objetivo, escopo incluído e excluído, tecnologias, arquitetura, diagrama de sequência do fluxo de orçamento, riscos e mitigações e checklist de qualidade. |
+| [k8s](k8s/README.md) | Execução no Kubernetes: manifestos (Kustomize), cluster local com kind, HPA, Gateway API, seed e limitações. Os manifestos ficam em [k8s/](../k8s). |
 | [api](api/README.md) | Uso da API: Swagger/OpenAPI, coleção do Postman e usuários de demonstração. |
 | [reports](reports/README.md) | Evidências de funcionamento: relatórios de testes E2E, cobertura dos testes e análise de vulnerabilidades. |
 

@@ -1,0 +1,59 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  # Nome fixo: o Kubernetes não cria um segundo Job com o mesmo nome enquanto o primeiro existir
+  name: oficina-seed
+  labels:
+    app.kubernetes.io/name: oficina-seed
+    app.kubernetes.io/part-of: oficina-mecanica
+spec:
+  # Uma única execução, de um único pod, sem paralelismo
+  completions: 1
+  parallelism: 1
+  backoffLimit: 2
+  activeDeadlineSeconds: 300
+  # Remove o Job (e o pod) 1 hora depois de terminar
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: oficina-seed
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: seed
+          # __IMAGE__ é trocado por seed.sh pela imagem do Deployment em execução
+          image: __IMAGE__
+          imagePullPolicy: IfNotPresent
+          # O seed compilado (npm run seed usa ts-node, que não existe na imagem de produção)
+          command: ["node", "dist/infrastructure/database/seeds/run-seeds.js"]
+          envFrom:
+            - configMapRef:
+                name: oficina-config
+            - secretRef:
+                name: oficina-secrets
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 250m
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}

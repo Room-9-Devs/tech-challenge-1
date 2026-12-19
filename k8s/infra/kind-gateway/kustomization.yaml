@@ -1,0 +1,9 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Infra do cluster (não é da aplicação): GatewayClass "oficina" ligada ao Envoy Gateway.
+# Aplicada depois de instalar o Envoy Gateway (ver docs/k8s/README.md). No EKS, cada ambiente
+# terá a sua própria GatewayClass apontando para o controller escolhido.
+resources:
+  - envoyproxy.yaml
+  - gatewayclass.yaml

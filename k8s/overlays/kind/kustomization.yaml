@@ -1,0 +1,37 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Overlay de desenvolvimento local (kind). Herda tudo da base e muda só o que difere.
+namespace: oficina
+
+resources:
+  - ../../base
+  - clienttrafficpolicy.yaml
+
+# Imagem construída localmente e carregada no kind (kind load docker-image)
+images:
+  - name: ghcr.io/room-9-devs/tech-challenge-backend
+    newName: oficina-backend
+    newTag: local
+
+# Mescla chaves no ConfigMap da base (behavior: merge)
+configMapGenerator:
+  - name: oficina-config
+    behavior: merge
+    literals:
+      # "RDS local": container Postgres na rede docker "kind" (k8s/local-db)
+      - DATABASE_HOST=rds-local
+      - DATABASE_SSL=false
+      # Porta do host mapeada para o Gateway (ver k8s/scripts/kind-config.yaml)
+      - APP_PUBLIC_URL=http://localhost:8080
+
+# Secret gerado a partir de secrets.env (não versionado; criado por kind-up.sh a partir do .example)
+secretGenerator:
+  - name: oficina-secrets
+    envs:
+      - secrets.env
+
+# Nomes estáveis (sem hash): o Deployment referencia oficina-config e oficina-secrets.
+# Após mudar o Secret/ConfigMap, reinicie: kubectl -n oficina rollout restart deployment/oficina-backend
+generatorOptions:
+  disableNameSuffixHash: true

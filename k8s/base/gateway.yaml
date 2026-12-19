@@ -1,0 +1,15 @@
+# Ponto de entrada (Gateway API). A GatewayClass "oficina" é definida por ambiente
+# (ver k8s/infra), pois depende do controller instalado no cluster.
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: oficina
+spec:
+  gatewayClassName: oficina
+  listeners:
+    - name: http
+      protocol: HTTP
+      port: 80
+      allowedRoutes:
+        namespaces:
+          from: Same

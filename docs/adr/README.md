@@ -18,6 +18,9 @@ Registro das decisões de arquitetura do **Sistema de Gestão da Oficina Mecâni
 | [ADR-012](adr-012-estatisticas-por-eventos.md) | Cálculo das Estatísticas a partir do Histórico de Eventos | Aprovado | 16/10/2026 |
 | [ADR-013](adr-013-analise-estatica-sonarqube.md) | Análise Estática de Código com SonarQube | Aprovado | 18/10/2026 |
 | [ADR-014](adr-014-analise-vulnerabilidades-trivy.md) | Análise de Vulnerabilidades com Trivy | Aprovado | 19/10/2026 |
+| [ADR-015](adr-015-gateway-api-vs-ingress.md) | Gateway API em vez de Ingress para a Entrada do Cluster | Aprovado | 18/12/2026 |
+| [ADR-016](adr-016-banco-externo-ao-cluster.md) | Banco de Dados Externo ao Cluster Kubernetes (RDS) | Aprovado | 18/12/2026 |
+| [ADR-017](adr-017-kustomize.md) | Kustomize para Organizar os Manifestos Kubernetes | Aprovado | 18/12/2026 |
 
 A justificativa da escolha do banco de dados está no [ADR-002](adr-002-banco-dados.md).
 

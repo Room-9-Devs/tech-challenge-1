@@ -1,0 +1,10 @@
+# Mantém ao menos 1 pod no ar durante manutenção de nós (drain).
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: oficina-backend
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: oficina-backend

@@ -2,7 +2,7 @@
 
 Diagrama complementar do C4: mostra **onde** os containers do [Nível 2](02-container.md) são executados — nós de infraestrutura, imagens, portas, volumes e redes.
 
-> **Ambiente representado.** O sistema é executado localmente via Docker Compose, para desenvolvimento e avaliação. Não há ambiente de produção nem deploy em nuvem (ver o escopo excluído no [DAS](../das/das-001-sistema-gestao-oficina.md#22-escopo-excluído)). O diagrama também mostra o GitHub Actions, onde roda a análise de vulnerabilidades.
+> **Ambiente representado.** O diagrama C4 acima mostra a execução local via Docker Compose, para desenvolvimento e avaliação. A execução no Kubernetes (kind) está na seção [Ambiente Kubernetes](#ambiente-kubernetes-kind). Não há ambiente de produção nem deploy em nuvem (ver o escopo excluído no [DAS](../das/das-001-sistema-gestao-oficina.md#22-escopo-excluído)). O diagrama também mostra o GitHub Actions, onde roda a análise de vulnerabilidades.
 
 ```mermaid
 C4Deployment
@@ -95,3 +95,34 @@ Definido em [.github/workflows/trivy.yml](../../.github/workflows/trivy.yml). Ex
 - [ADR-013 — Análise Estática de Código com SonarQube](../adr/adr-013-analise-estatica-sonarqube.md)
 - [ADR-014 — Análise de Vulnerabilidades com Trivy](../adr/adr-014-analise-vulnerabilidades-trivy.md)
 - [Relatório — Análise de Vulnerabilidades com Trivy](../reports/analise-vulnerabilidades-trivy.md)
+
+## Ambiente Kubernetes (kind)
+
+Os manifestos em [k8s/](../k8s/README.md) executam o backend em um cluster Kubernetes local (kind), com o banco **fora do cluster**, simulando o RDS da AWS ([ADR-016](../adr/adr-016-banco-externo-ao-cluster.md)). A entrada é feita pela Gateway API ([ADR-015](../adr/adr-015-gateway-api-vs-ingress.md)) e os manifestos são organizados com Kustomize ([ADR-017](../adr/adr-017-kustomize.md)).
+
+```mermaid
+flowchart TD
+    U["Usuário<br/>localhost:8080"] --> NP["NodePort 30080<br/>(Service do Envoy Gateway)"]
+
+    subgraph HOST["Máquina local (Docker)"]
+        subgraph KIND["Cluster kind 'oficina'"]
+            NP --> GW["Gateway + HTTPRoute<br/>(ns oficina)"]
+            GW --> SVC["Service oficina-backend :80"]
+            SVC --> PODS["Deployment oficina-backend<br/>2 a 6 Pods :3000"]
+            CM["ConfigMap + Secret"] -.-> PODS
+            MS["metrics-server"] --> HPA["HPA"]
+            HPA --> PODS
+        end
+        RDS[("rds-local<br/>postgres:18-alpine<br/>rede docker 'kind'")]
+    end
+
+    PODS -->|"TCP 5432"| RDS
+    PODS -->|"HTTPS"| EXT["Resend e FIPE"]
+```
+
+| Elemento | Detalhe |
+|---|---|
+| Cluster | kind, nome `oficina`, criado por [kind-up.sh](../../k8s/scripts/kind-up.sh) |
+| Controller do Gateway | Envoy Gateway; o Service do Envoy é `NodePort` 30080, mapeado para a porta 8080 do host |
+| Aplicação | Namespace `oficina`: Deployment (imagem `oficina-backend:local`), Service, ConfigMap, Secret, HPA e PodDisruptionBudget |
+| Banco | Container `rds-local` (`postgres:18-alpine`) na rede docker `kind`, porta 55432 no host. No EKS será um RDS |

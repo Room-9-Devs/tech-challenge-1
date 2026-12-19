@@ -6,6 +6,7 @@ import { ENV_FILE_PATH, requireEnvironmentVariable } from './config/environment'
 import { DatabaseModule } from './infrastructure/database/database.module';
 import { EmailModule } from './infrastructure/services/email/email.module';
 import { UsersController } from './infrastructure/http/controllers/users.controller';
+import { HealthController } from './infrastructure/http/controllers/health.controller';
 import { RepairsController } from './infrastructure/http/controllers/repairs.controller';
 import { ProductsController } from './infrastructure/http/controllers/products.controller';
 import { StockController } from './infrastructure/http/controllers/stock.controller';
@@ -139,6 +140,7 @@ const DEFAULT_WORK_ORDER_APPROVAL_TTL_HOURS = 72;
     WorkOrderApprovalsController,
     AuthController,
     PermissionsController,
+    HealthController,
   ],
   providers: [
     CreateUserUseCase,
