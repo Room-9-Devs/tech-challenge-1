@@ -1,0 +1,14 @@
+# O Apache Bench (ab) fala HTTP/1.0 e o Envoy recusa esse protocolo por padrão (426).
+# Habilitado só no ambiente local, para permitir testar o HPA de fora do cluster com o ab.
+# Depende do CRD do Envoy Gateway (instalado pelo kind-up.sh antes da aplicação).
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: ClientTrafficPolicy
+metadata:
+  name: oficina-http10
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: oficina
+  http1:
+    http10: {}

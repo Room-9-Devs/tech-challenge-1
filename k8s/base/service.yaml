@@ -1,0 +1,15 @@
+# Comunicação interna: o HTTPRoute (Gateway) encaminha para este Service.
+apiVersion: v1
+kind: Service
+metadata:
+  name: oficina-backend
+  labels:
+    app.kubernetes.io/name: oficina-backend
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: oficina-backend
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

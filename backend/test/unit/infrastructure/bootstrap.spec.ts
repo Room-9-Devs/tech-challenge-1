@@ -3,6 +3,7 @@ describe('bootstrap entrypoints', () => {
     const app = {
       useGlobalPipes: jest.fn(),
       useGlobalFilters: jest.fn(),
+      enableShutdownHooks: jest.fn(),
       listen: jest.fn().mockResolvedValue(undefined),
       getHttpAdapter: jest.fn().mockReturnValue({
         getInstance: jest.fn().mockReturnValue({ set: jest.fn() }),
@@ -32,6 +33,7 @@ describe('bootstrap entrypoints', () => {
 
     expect(app.useGlobalPipes).toHaveBeenCalled();
     expect(app.useGlobalFilters).toHaveBeenCalled();
+    expect(app.enableShutdownHooks).toHaveBeenCalled();
     expect(app.listen).toHaveBeenCalled();
     expect(seed.run).toHaveBeenCalled();
     expect(createDocument).toHaveBeenCalled();

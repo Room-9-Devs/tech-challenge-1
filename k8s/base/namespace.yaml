@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: oficina
+  labels:
+    app.kubernetes.io/part-of: oficina-mecanica
+    # Pod Security Standards: o backend cumpre o perfil "restricted"
+    pod-security.kubernetes.io/enforce: restricted

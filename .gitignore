@@ -59,3 +59,6 @@ backend/coverage
 
 # SonarQube scanner
 .scannerwork
+
+# Kubernetes: segredos locais do overlay kind
+k8s/overlays/*/secrets.env

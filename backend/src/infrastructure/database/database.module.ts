@@ -89,6 +89,11 @@ const ormEntities = [
         migrations: [__dirname + '/typeorm/migrations/*.{ts,js}'],
         migrationsRun: true,
         synchronize: false,
+        // RDS exige TLS: DATABASE_SSL=true habilita (sem validar a CA, que não vem na imagem)
+        ssl:
+          configService.get<string>('DATABASE_SSL') === 'true'
+            ? { rejectUnauthorized: false }
+            : false,
       }),
     }),
     TypeOrmModule.forFeature(ormEntities),

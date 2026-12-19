@@ -1,0 +1,20 @@
+# No kind não existe LoadBalancer: o Service do Envoy vira NodePort 30080,
+# que o kind expõe em localhost:8080 (extraPortMappings em kind-config.yaml).
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata:
+  name: kind-proxy
+  namespace: envoy-gateway-system
+spec:
+  provider:
+    type: Kubernetes
+    kubernetes:
+      envoyService:
+        type: NodePort
+        patch:
+          type: StrategicMerge
+          value:
+            spec:
+              ports:
+                - port: 80
+                  nodePort: 30080

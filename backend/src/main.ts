@@ -20,6 +20,16 @@ async function bootstrap() {
   app.useGlobalPipes(new AppValidationPipe());
   app.getHttpAdapter().getInstance().set('query parser', 'extended');
 
+  // Atrás do Gateway/LB, o IP real vem em X-Forwarded-For (usado no rate limit do login).
+  // TRUST_PROXY=<número de proxies confiáveis>; sem valor, não confia em nenhum.
+  const trustProxy = Number(process.env.TRUST_PROXY);
+  if (trustProxy > 0) {
+    app.getHttpAdapter().getInstance().set('trust proxy', trustProxy);
+  }
+
+  // Encerramento limpo (SIGTERM) nos rollouts e no scale-down do Kubernetes
+  app.enableShutdownHooks();
+
   app.useGlobalFilters(new DomainExceptionFilter());
 
   const config = new DocumentBuilder()

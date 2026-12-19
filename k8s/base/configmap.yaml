@@ -1,0 +1,24 @@
+# Configurações NÃO sensíveis. Credenciais e tokens ficam no Secret (ver secret.example.yaml).
+# Os valores abaixo são o padrão; cada overlay ajusta o que difere (ex.: DATABASE_HOST).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: oficina-config
+data:
+  NODE_ENV: production
+  PORT: "3000"
+  TZ: America/Sao_Paulo
+  # Endereço do PostgreSQL externo ao cluster (RDS). Sobrescrito em cada overlay.
+  DATABASE_HOST: rds.example.internal
+  DATABASE_PORT: "5432"
+  DATABASE_NAME: fiap
+  # RDS exige TLS
+  DATABASE_SSL: "true"
+  JWT_EXPIRES_IN: 15m
+  AUTH_THROTTLE_LIMIT: "20"
+  WORK_ORDER_APPROVAL_TTL_HOURS: "72"
+  # Um proxy confiável à frente da API (o Gateway), para o rate limit ver o IP real
+  TRUST_PROXY: "1"
+  # Endereço público da API, usado nos links de aprovação enviados por e-mail
+  APP_PUBLIC_URL: http://localhost:8080
+  EMAIL_FROM: '"Oficina Mecânica - Tech Challenge" <nao-responda@notificacoes.juliocavalcanti.com.br>'
