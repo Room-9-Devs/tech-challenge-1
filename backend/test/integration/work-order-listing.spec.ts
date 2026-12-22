@@ -155,6 +155,22 @@ databaseTests('PostgreSQL work order listing', () => {
     expect(result.meta.totalItems).toBe(10);
   });
 
+  it.each(['ABC1D23', 'ABC-1D23', 'abc-1d23'])(
+    'encontra as OS pela placa %s',
+    async (search) => {
+      expect((await list({ search })).labels).toEqual(OPEN_IN_ORDER);
+    },
+  );
+
+  it('encontra a OS pelo número, que mantém o hífen', async () => {
+    const search = `OS-0002/${new Date().getFullYear()}`;
+    expect((await list({ search })).labels).toEqual(['received-old']);
+  });
+
+  it('não encontra OS por uma placa inexistente', async () => {
+    expect((await list({ search: 'XYZ-9999' })).labels).toEqual([]);
+  });
+
   it('a busca por placa respeita a ocultação e o includeClosed', async () => {
     const search = 'ABC1D23';
     expect((await list({ search })).labels).toEqual(OPEN_IN_ORDER);

@@ -83,10 +83,12 @@ export class TypeOrmWorkOrderRepository implements WorkOrderRepository {
       }
     }
 
-    if (search?.trim()) {
+    const term = search?.trim();
+    if (term) {
+      // A placa é salva sem hífen (ABC-1234 → ABC1234); o número da OS mantém o dele.
       queryBuilder.andWhere(
-        '(workOrder.number ILIKE :search OR vehicle.licensePlate ILIKE :search)',
-        { search: `%${search.trim()}%` },
+        '(workOrder.number ILIKE :number OR vehicle.licensePlate ILIKE :plate)',
+        { number: `%${term}%`, plate: `%${term.replace(/-/g, '')}%` },
       );
     }
 

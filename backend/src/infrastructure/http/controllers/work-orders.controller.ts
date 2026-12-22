@@ -193,7 +193,7 @@ export class WorkOrdersController {
     required: false,
     type: String,
     example: 'OS-0001/2026',
-    description: 'Busca por número da OS ou placa do veículo',
+    description: 'Busca por número da OS ou placa do veículo (com ou sem hífen)',
   })
   @ApiQuery({
     name: 'status',
