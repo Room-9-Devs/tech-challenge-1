@@ -169,6 +169,10 @@ export class WorkOrdersController {
   @Roles('admin', 'staff', 'client')
   @ApiOperation({
     summary: 'Lista ordens de serviço; clientes visualizam somente as próprias',
+    description:
+      'Sem sort, a ordem é por status (in_progress, approved, awaiting_approval, under_diagnosis, received) ' +
+      'e, em cada status, da OS mais antiga para a mais recente. ' +
+      'As OS encerradas (completed, delivered e cancelled) ficam ocultas; para vê-las, filtre pelo status ou use includeClosed=true.',
   })
   @ApiQuery({
     name: 'page',
@@ -189,7 +193,7 @@ export class WorkOrdersController {
     required: false,
     type: String,
     example: 'OS-0001/2026',
-    description: 'Busca por número da OS ou placa do veículo',
+    description: 'Busca por número da OS ou placa do veículo (com ou sem hífen)',
   })
   @ApiQuery({
     name: 'status',
@@ -205,13 +209,23 @@ export class WorkOrdersController {
       'cancelled',
     ],
     example: 'in_progress',
+    description:
+      'Filtra por status; aceita também os encerrados, ocultos por padrão',
+  })
+  @ApiQuery({
+    name: 'includeClosed',
+    required: false,
+    type: Boolean,
+    example: false,
+    description:
+      'true inclui as OS encerradas (completed, delivered e cancelled), ao final da lista',
   })
   @ApiQuery({
     name: 'sort',
     required: false,
     type: String,
     description:
-      'JSON de ordenação. Ex: [{"field":"createdAt","order":"desc"}]',
+      'JSON de ordenação; substitui a ordem padrão por status. Ex: [{"field":"createdAt","order":"desc"}]',
     example: '[{"field":"createdAt","order":"desc"}]',
   })
   @ApiQuery({
@@ -280,6 +294,7 @@ export class WorkOrdersController {
         filters:
           filters ?? (query.status ? { status: query.status } : undefined),
       },
+      includeClosed: query.includeClosed,
       actor: toWorkOrderActor(actor),
     });
     return { ...result, data: result.data.map(orderSummaryView) };

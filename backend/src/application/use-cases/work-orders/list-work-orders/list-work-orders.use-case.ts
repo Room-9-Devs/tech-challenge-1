@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { CLOSED_WORK_ORDER_STATUSES } from '@/domain/entities/work-order-status.enum';
 import {
   WorkOrderQuery,
   WorkOrderRepository,
@@ -17,6 +18,10 @@ export class ListWorkOrdersUseCase {
   ): Promise<ListWorkOrdersOutputDto> {
     const query: WorkOrderQuery = { ...input.query };
     if (input.actor.entityType === 'client') query.clientId = input.actor.id;
+    // Quem filtra por um status quer vê-lo, mesmo que seja de uma OS encerrada.
+    if (!input.includeClosed && !query.filters?.status) {
+      query.excludedStatuses = CLOSED_WORK_ORDER_STATUSES;
+    }
     return this.orders.findAll(query);
   }
 }

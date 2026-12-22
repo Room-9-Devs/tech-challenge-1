@@ -420,6 +420,27 @@ executada inteira pelo Collection Runner. Instruções em [docs/api](docs/api/RE
 | `/stats` | Indicadores das ordens de serviço por período, incluindo tempos médios de execução | `admin` |
 | `/events` e `/event-types` | Histórico de auditoria por entidade e catálogo dos tipos de evento | `admin` e `staff` |
 
+### Listagem de ordens de serviço
+
+`GET /work-orders` lista as OS por prioridade de atendimento. Em cada status, a mais antiga vem primeiro:
+
+1. Em execução (`in_progress`)
+2. Aprovada (`approved`)
+3. Aguardando aprovação (`awaiting_approval`)
+4. Em diagnóstico (`under_diagnosis`)
+5. Recebida (`received`)
+
+As OS finalizadas, entregues e canceladas ficam ocultas por padrão, mas não são excluídas do banco.
+
+| Requisição | Resultado |
+| --- | --- |
+| `GET /work-orders` | OS abertas, na ordem acima |
+| `GET /work-orders?status=delivered` | Só as OS do status informado, inclusive os ocultos |
+| `GET /work-orders?includeClosed=true` | Todas as OS, com as encerradas no final |
+| `GET /work-orders?search=ABC-1234` | OS abertas pela placa (com ou sem hífen) ou pelo número |
+
+Os parâmetros podem ser combinados. O cliente vê somente as próprias OS. Os demais (`sort`, `filters`, `page` e `limit`) estão descritos no Swagger.
+
 ## Testes
 
 ### Testes unitários

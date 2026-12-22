@@ -49,7 +49,7 @@ Requisitos do **Sistema de Gestão da Oficina Mecânica**, conforme a solução 
 | RF-18 | Manter o catálogo de peças e insumos, com inativação e reativação. | `staff`, `admin` | Essencial | `/products`, `PATCH /products/:id/activate` |
 | RF-19 | Consultar o saldo de estoque de cada produto: quantidade, reservado e disponível. | `staff`, `admin` | Essencial | `GET /stock` |
 | RF-20 | Registrar movimentações manuais de estoque (entrada, saída e ajuste) e consultar o histórico de movimentações. | `staff`, `admin` | Essencial | `POST` e `GET /stock/movements` |
-| RF-21 | Listar as OS, com paginação, busca, ordenação e filtros, e detalhar uma OS. | `staff`, `admin` | Essencial | `GET /work-orders`, `GET /work-orders/:id`, [ADR-007](../adr/adr-007-padrao-listagem.md) |
+| RF-21 | Listar as OS por prioridade de atendimento, sem as encerradas (RN-18), com paginação, busca, ordenação e filtros, e detalhar uma OS. | `staff`, `admin` | Essencial | `GET /work-orders`, `GET /work-orders/:id`, [ADR-007](../adr/adr-007-padrao-listagem.md) |
 | RF-22 | Exibir os indicadores das OS por período, incluindo o tempo médio de execução dos serviços. | `admin` | Essencial | `GET /stats`, [ADR-012](../adr/adr-012-estatisticas-por-eventos.md) |
 | RF-23 | Exibir os tempos de cada etapa de uma OS, comparados às médias da oficina. | `staff`, `admin`, `client` (dono da OS) | Complementar | `GET /work-orders/:id/stats` |
 | RF-24 | Consultar o histórico de auditoria de uma entidade e registrar eventos manualmente. | `staff`, `admin` | Complementar | `GET /events/:entityType/:entityId`, `POST /events`, [ADR-008](../adr/adr-008-eventos-dominio-auditoria.md) |
@@ -86,6 +86,7 @@ Requisitos do **Sistema de Gestão da Oficina Mecânica**, conforme a solução 
 | RN-15 | CPF e CNPJ (inclusive o CNPJ alfanumérico) precisam ter dígitos verificadores válidos; o telefone tem 10 ou 11 dígitos, com DDD. | `Cpf`, `Cnpj`, `Phone` |
 | RN-16 | A placa segue o padrão antigo (ABC1234) ou Mercosul (ABC1D23) e é única; o ano do veículo fica entre 1886 e o ano seguinte ao atual. | `Vehicle` |
 | RN-17 | SKU é único; nome de usuário, e-mail e descrição do serviço são únicos entre os registros ativos. | `Product`, `User`, `Repair` e índices únicos |
+| RN-18 | A listagem de OS segue a ordem Em execução, Aprovada, Aguardando aprovação, Em diagnóstico e Recebida e, em cada status, da mais antiga para a mais recente. Finalizadas, entregues e canceladas ficam ocultas, sem serem excluídas; aparecem ao filtrar pelo status ou com `includeClosed=true`. | `WORK_ORDER_STATUS_PRIORITY`, `ListWorkOrdersUseCase` |
 
 ## 3. Requisitos não funcionais
 

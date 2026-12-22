@@ -8,3 +8,22 @@ export enum WorkOrderStatus {
   DELIVERED = 'delivered',
   CANCELLED = 'cancelled',
 }
+
+// Ordem de atendimento na listagem: o que está mais perto de ser concluído vem primeiro.
+export const WORK_ORDER_STATUS_PRIORITY: readonly WorkOrderStatus[] = [
+  WorkOrderStatus.IN_PROGRESS,
+  WorkOrderStatus.APPROVED,
+  WorkOrderStatus.AWAITING_APPROVAL,
+  WorkOrderStatus.UNDER_DIAGNOSIS,
+  WorkOrderStatus.RECEIVED,
+  WorkOrderStatus.COMPLETED,
+  WorkOrderStatus.DELIVERED,
+  WorkOrderStatus.CANCELLED,
+];
+
+// OS sem mais trabalho a fazer: ficam fora da listagem padrão, mas continuam no banco.
+export const CLOSED_WORK_ORDER_STATUSES: readonly WorkOrderStatus[] = [
+  WorkOrderStatus.COMPLETED,
+  WorkOrderStatus.DELIVERED,
+  WorkOrderStatus.CANCELLED,
+];
