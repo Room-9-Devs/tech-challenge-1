@@ -71,18 +71,21 @@ export class TypeOrmVehicleRepository implements VehicleRepository {
       }
     }
 
-    // A placa é salva normalizada (ABC-1234 → ABC1234); o termo de busca precisa do mesmo tratamento.
-    const search = paginationQuery.search
-      ? paginationQuery.search.replace(/-/g, '').toUpperCase()
-      : undefined;
+    const { search, ...pagination } = paginationQuery;
+    if (search?.trim()) {
+      const terms = search.trim().split(/\s+/).map((term) => `%${term}%`);
+      // A placa é salva sem hífen (ABC-1234 → ABC1234); modelo e marca mantêm o deles (HR-V).
+      const plateTerms = terms.map((term) => term.replace(/-/g, ''));
+      queryBuilder.andWhere(
+        `(vehicle.licensePlate ILIKE ALL(:plateTerms)
+          OR vehicle.model ILIKE ALL(:terms)
+          OR vehicle.brand ILIKE ALL(:terms)
+          OR vehicle.color ILIKE ALL(:terms))`,
+        { terms, plateTerms },
+      );
+    }
 
-    applyPagination(queryBuilder, { ...paginationQuery, search }, {
-      searchColumns: [
-        'vehicle.licensePlate',
-        'vehicle.model',
-        'vehicle.brand',
-        'vehicle.color',
-      ],
+    applyPagination(queryBuilder, pagination, {
       alias: 'vehicle',
       allowedSortColumns: [
         'licensePlate',
