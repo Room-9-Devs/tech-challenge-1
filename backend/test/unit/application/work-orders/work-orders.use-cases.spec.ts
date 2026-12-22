@@ -1,5 +1,8 @@
 import { WorkOrder } from '@/domain/entities/work-order.entity';
-import { WorkOrderStatus } from '@/domain/entities/work-order-status.enum';
+import {
+  CLOSED_WORK_ORDER_STATUSES,
+  WorkOrderStatus,
+} from '@/domain/entities/work-order-status.enum';
 import { Stock } from '@/domain/entities/stock.entity';
 import { StockMovementType } from '@/domain/entities/stock-movement.entity';
 import { EventType } from '@/domain/entities/event-type.entity';
@@ -198,6 +201,7 @@ describe('Work order use cases', () => {
       page: 1,
       limit: 10,
       clientId: client.id,
+      excludedStatuses: CLOSED_WORK_ORDER_STATUSES,
     });
     const order = await createOrder();
     await expect(
@@ -209,6 +213,33 @@ describe('Work order use cases', () => {
     const detail = await find.execute({ id: order.id, actor: client });
     expect(detail.order.id).toBe(order.id);
     expect(detail.profile?.name).toBe('Cliente');
+  });
+
+  it('hides closed orders from the listing unless they are requested', async () => {
+    const page = { page: 1, limit: 10 };
+    const lastQuery = () => repositories.workOrders.findAll.mock.lastCall[0];
+
+    await list.execute({ query: page, actor: staff });
+    expect(lastQuery().excludedStatuses).toEqual([
+      WorkOrderStatus.COMPLETED,
+      WorkOrderStatus.DELIVERED,
+      WorkOrderStatus.CANCELLED,
+    ]);
+
+    await list.execute({ query: page, actor: staff, includeClosed: true });
+    expect(lastQuery().excludedStatuses).toBeUndefined();
+
+    await list.execute({
+      query: { ...page, filters: { status: WorkOrderStatus.CANCELLED } },
+      actor: staff,
+    });
+    expect(lastQuery().excludedStatuses).toBeUndefined();
+
+    await list.execute({
+      query: { ...page, filters: { vehicleId: 'vehicle-id' } },
+      actor: staff,
+    });
+    expect(lastQuery().excludedStatuses).toEqual(CLOSED_WORK_ORDER_STATUSES);
   });
 
   it('freezes catalog prices and recalculates totals for repair and product items', async () => {

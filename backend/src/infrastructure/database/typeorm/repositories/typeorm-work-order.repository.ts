@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { WorkOrder } from '@/domain/entities/work-order.entity';
+import { WORK_ORDER_STATUS_PRIORITY } from '@/domain/entities/work-order-status.enum';
 import {
   WorkOrderQuery,
   WorkOrderRepository,
@@ -11,6 +12,12 @@ import { PaginatedOutput } from '@/shared/pagination/pagination.types';
 import { WorkOrderOrmEntity } from '../entities/work-order.orm-entity';
 import { WorkOrderItemOrmEntity } from '../entities/work-order-item.orm-entity';
 import { WorkOrderMapper } from '../mappers/work-order.mapper';
+
+// O TypeORM só aceita uma expressão no ORDER BY paginado com JOIN se ela for selecionada com alias.
+const STATUS_PRIORITY_ALIAS = 'status_priority';
+const STATUS_PRIORITY_SQL = `CASE workOrder.status ${WORK_ORDER_STATUS_PRIORITY.map(
+  (status, position) => `WHEN '${status}' THEN ${position}`,
+).join(' ')} END`;
 
 @Injectable()
 export class TypeOrmWorkOrderRepository implements WorkOrderRepository {
@@ -52,13 +59,20 @@ export class TypeOrmWorkOrderRepository implements WorkOrderRepository {
   }
 
   async findAll(query: WorkOrderQuery): Promise<PaginatedOutput<WorkOrder>> {
-    const { filters, clientId, search, ...pagination } = query;
+    const { filters, clientId, excludedStatuses, search, ...pagination } =
+      query;
     const queryBuilder = this.repository
       .createQueryBuilder('workOrder')
       .leftJoin('workOrder.vehicle', 'vehicle');
 
     if (clientId) {
       queryBuilder.andWhere('workOrder.clientId = :clientId', { clientId });
+    }
+
+    if (excludedStatuses?.length) {
+      queryBuilder.andWhere('workOrder.status NOT IN (:...excludedStatuses)', {
+        excludedStatuses,
+      });
     }
 
     for (const [key, value] of Object.entries(filters ?? {})) {
@@ -87,6 +101,14 @@ export class TypeOrmWorkOrderRepository implements WorkOrderRepository {
         'updatedAt',
       ],
     });
+
+    if (!pagination.sort?.length) {
+      queryBuilder
+        .addSelect(STATUS_PRIORITY_SQL, STATUS_PRIORITY_ALIAS)
+        .orderBy(STATUS_PRIORITY_ALIAS, 'ASC')
+        .addOrderBy('workOrder.createdAt', 'ASC')
+        .addOrderBy('workOrder.number', 'ASC');
+    }
 
     const [entities, totalItems] = await queryBuilder
       .leftJoinAndSelect('workOrder.items', 'items')

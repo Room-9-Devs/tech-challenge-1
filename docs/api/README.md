@@ -14,7 +14,7 @@ Para chamar as rotas protegidas pelo Swagger, faça login em `POST /auth/login`,
 
 ## Coleção do Postman
 
-[oficina-mecanica.postman_collection.json](oficina-mecanica.postman_collection.json) cobre todas as rotas da API, com o fluxo feliz e os erros esperados (400, 401, 403, 404 e 409) de cada uma, em 212 requests.
+[oficina-mecanica.postman_collection.json](oficina-mecanica.postman_collection.json) cobre todas as rotas da API, com o fluxo feliz e os erros esperados (400, 401, 403, 404 e 409) de cada uma, em 216 requests.
 
 1. No Postman, use **Import** e selecione o arquivo da coleção.
 2. Confira a variável `baseUrl` da coleção (padrão `http://localhost:3000`).
