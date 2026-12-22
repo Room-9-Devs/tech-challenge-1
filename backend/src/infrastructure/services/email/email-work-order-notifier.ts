@@ -4,7 +4,10 @@ import {
   EMAIL_SENDER,
   EmailSender,
 } from '@/application/ports/email-sender.port';
-import { WorkOrderNotifier } from '@/application/ports/work-order-notifier.port';
+import {
+  NotifiableStatus,
+  WorkOrderNotifier,
+} from '@/application/ports/work-order-notifier.port';
 import {
   WorkOrderQuoteService,
   WorkOrderRecipient,
@@ -12,7 +15,7 @@ import {
 import { WorkOrder } from '@/domain/entities/work-order.entity';
 import { RenderedEmail } from './templates/email-layout';
 import { renderWorkOrderAwaitingApprovalEmail } from './templates/work-order-awaiting-approval.template';
-import { renderWorkOrderCompletedEmail } from './templates/work-order-completed.template';
+import { renderWorkOrderStatusChangedEmail } from './templates/work-order-status-changed.template';
 
 @Injectable()
 export class EmailWorkOrderNotifier implements WorkOrderNotifier {
@@ -53,18 +56,22 @@ export class EmailWorkOrderNotifier implements WorkOrderNotifier {
     });
   }
 
-  async notifyCompleted(order: WorkOrder): Promise<void> {
+  async notifyStatusChanged(
+    order: WorkOrder,
+    status: NotifiableStatus,
+  ): Promise<void> {
     await this.notify(order, async () => {
       const recipient = await this.quotes.findRecipient(order);
       if (!recipient) return null;
 
       return {
         recipient,
-        content: renderWorkOrderCompletedEmail({
+        content: renderWorkOrderStatusChangedEmail({
           customerName: recipient.customerName,
           vehicle: recipient.vehicle,
           orderNumber: order.number,
-          completedAt: order.updatedAt,
+          status,
+          changedAt: order.updatedAt,
         }),
       };
     });

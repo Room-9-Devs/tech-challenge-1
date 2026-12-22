@@ -128,7 +128,7 @@ export class WorkOrdersController {
   @ApiOperation({
     summary: 'Abre uma ordem de serviço para um veículo',
     description:
-      'A OS nasce com status received e o cliente é o dono do veículo. Para chegar ao veículo a partir do documento do cliente: ' +
+      'A OS nasce com status received e o cliente é o dono do veículo, avisado da abertura por e-mail. Para chegar ao veículo a partir do documento do cliente: ' +
       '(1) GET /users com filters={"cpf":"..."} ou {"cnpj":"..."} para obter o id do cliente; ' +
       '(2) GET /vehicles com filters={"userId":"<id do cliente>"} para obter o id do veículo, ' +
       'ou POST /vehicles/{user_id} se ele ainda não estiver cadastrado; ' +
@@ -562,8 +562,10 @@ export class WorkOrdersController {
       '- awaiting_approval → approved: dá baixa no estoque dos produtos reservados',
       '- awaiting_approval → cancelled: libera a reserva de estoque',
       '- approved → in_progress (Em execução): exige o pagamento confirmado em POST /work-orders/{id}/payment-confirmation (senão 409)',
-      '- in_progress → completed (Finalizada): envia e-mail de serviço concluído ao cliente',
+      '- in_progress → completed (Finalizada)',
       '- completed → delivered (Entregue)',
+      '',
+      'O cliente é avisado por e-mail a cada mudança de status.',
       '',
       'Quem pode: a equipe (admin e staff) faz qualquer transição permitida; o cliente dono da OS só aprova (approved) ou recusa (cancelled) enquanto ela aguarda aprovação. ' +
         'A decisão também pode vir pelo link do e-mail (Aprovação de Orçamento); decidida por qualquer caminho, os links deixam de valer. ' +
