@@ -74,7 +74,7 @@ Ações, transações e movimentações realizadas dentro da aplicação. Os eve
 | 43 | **Baixa de estoque** | `stock.consumed` | Saída definitiva das peças e insumos reservados quando o orçamento é aprovado. Gera uma movimentação de saída. | Baixa de 4 L de óleo 5W30 da OS-0001/2026 |
 | 44 | **Liberação da reserva** | `stock.released` | Devolução ao disponível das peças e insumos reservados quando o orçamento é recusado. | Liberados 4 L de óleo 5W30 da OS-0002/2026 |
 | 45 | **Movimentação manual** | `stock.adjusted` | Entrada, saída ou ajuste de estoque registrado pela equipe, fora de uma OS. | Entrada de 100 litros de óleo 5W30 em 15/03/2026 |
-| 46 | **Notificação do cliente** | `WorkOrderNotificationHandler` | Política que envia e-mail ao cliente quando a OS vai para Aguardando aprovação (orçamento) e para Finalizada (serviço concluído). | E-mail "Serviço da OS-0001/2026 concluído" ao finalizar a OS |
+| 46 | **Notificação do cliente** | `WorkOrderNotificationHandler` | Política que envia e-mail ao cliente na abertura da OS e a cada mudança de status. Em Aguardando aprovação, o e-mail traz o orçamento; nos demais status, a situação e o próximo passo. | E-mail "Serviço da OS-0001/2026 concluído" ao finalizar a OS |
 
 ## 5. Segurança e Controle de Acesso (Identity & Access Control)
 

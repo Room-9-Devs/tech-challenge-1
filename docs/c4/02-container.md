@@ -59,7 +59,7 @@ Cliente, Atendente, Mecânico e Administrador, conforme o [Diagrama de Contexto]
 
 | Sistema | Integração |
 |---|---|
-| **[Resend](https://resend.com/)** | A API chama a API REST do Resend via HTTPS para enviar e-mails ao Cliente: orçamento aguardando aprovação (com os links de aprovação e recusa) e serviço concluído. Sem `RESEND_API_KEY`, a API funciona normalmente, mas não envia e-mails. |
+| **[Resend](https://resend.com/)** | A API chama a API REST do Resend via HTTPS para enviar e-mails ao Cliente: orçamento aguardando aprovação (com os links de aprovação e recusa) e avisos da abertura e das demais mudanças de status da OS. Sem `RESEND_API_KEY`, a API funciona normalmente, mas não envia e-mails. |
 | **[FIPE (Parallelum)](https://fipe.parallelum.com.br/)** | A API chama a API v2 da Parallelum via HTTPS para consultar o preço de um veículo pelo código FIPE (`GET /vehicles/fipe/:code`). |
 
 ## Execução
@@ -99,4 +99,5 @@ Variáveis de ambiente relevantes para os containers:
 - [ADR-009 — Adoção de HATEOAS nas Respostas da API](../adr/adr-009-hateoas.md)
 - [ADR-011 — Aprovação do Orçamento da OS por Link no E-mail](../adr/adr-011-aprovacao-orcamento-por-email.md)
 - [ADR-013 — Análise Estática de Código com SonarQube](../adr/adr-013-analise-estatica-sonarqube.md)
+- [ADR-019 — Notificação do Cliente na Abertura e a Cada Mudança de Status da OS](../adr/adr-019-notificacao-cada-mudanca-status.md)
 - [Modelo de Dados](../database/README.md)

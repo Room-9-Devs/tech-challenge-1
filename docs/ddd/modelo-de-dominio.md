@@ -68,7 +68,7 @@ flowchart LR
 | Estoque → Ordem de Serviço | Customer/Supplier | A OS usa o Estoque para validar o saldo ao incluir uma peça e para reservar, baixar e liberar na mudança de status, na mesma transação (`WorkOrderUnitOfWork`). O preço de venda é copiado para o item da OS no momento da inclusão. |
 | Cadastros → Ordem de Serviço | Customer/Supplier | A OS é aberta a partir de um Veículo (o cliente é o dono do veículo) e inclui Serviços do catálogo, copiando o valor do serviço para o item. |
 | Identidade e Acesso → Ordem de Serviço | Conformist | A OS usa o Usuário como está: o cliente e o colaborador responsável são IDs de `users`, e o acesso segue os papéis `admin`, `staff` e `client`. |
-| Ordem de Serviço → Notificações | Published Language | Notificações não conhece os use cases da OS: reage a `work_order.status_changed` e envia os e-mails de orçamento e de conclusão. |
+| Ordem de Serviço → Notificações | Published Language | Notificações não conhece os use cases da OS: reage a `work_order.created` e `work_order.status_changed` e envia o e-mail do orçamento e os avisos de abertura e de cada mudança de status. |
 | Todos → Histórico de Eventos | Published Language | Os contextos publicam eventos no formato comum `{contexto}.{ação}` (ex.: `stock.reserved`), herdeiros de `DomainEvent`, que os handlers de auditoria gravam na tabela `events`. |
 | Histórico e Ordem de Serviço → Indicadores | Conformist | Indicadores lê as OS e o histórico de status como estão, sem modelo próprio. |
 | Notificações → Resend | Anticorruption Layer | A porta `EmailSender` isola o domínio da API do Resend; só `ResendEmailSender` conhece o SDK. |

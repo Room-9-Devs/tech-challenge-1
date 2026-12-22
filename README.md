@@ -637,7 +637,7 @@ O comando sai com código 1 se houver achados `HIGH`/`CRITICAL`. A primeira exec
 │   │   ├── integration/         # testes de persistência (opt-in)
 │   │   ├── fakes/               # implementações em memória das portas
 │   │   └── helpers/
-│   ├── scripts/                 # script do Trivy
+│   ├── scripts/                 # scripts do Trivy e da prévia dos e-mails
 │   ├── Dockerfile
 │   ├── .env.example
 │   ├── package.json
@@ -674,10 +674,11 @@ O índice completo está em [docs/README.md](docs/README.md):
 | [DDD](docs/ddd/README.md) | Event Storming, modelo de domínio, eventos, Linguagem Ubíqua e glossário |
 | [C4](docs/c4/README.md) | Arquitetura em quatro níveis: contexto, containers, componentes e código |
 | [Modelo de dados](docs/database/README.md) | DER conceitual e DER físico |
-| [ADRs](docs/adr/README.md) | As 17 decisões de arquitetura |
+| [ADRs](docs/adr/README.md) | As 19 decisões de arquitetura |
 | [DAS](docs/das/README.md) | Design Approval Sheet: escopo, arquitetura, diagrama de sequência, riscos e mitigações e checklist de qualidade |
 | [Kubernetes](docs/k8s/README.md) | Manifestos (Kustomize), cluster local com kind, HPA, Gateway API e seed |
 | [API](docs/api/README.md) | Swagger, coleção do Postman e usuários de demonstração |
+| [E-mails](docs/emails/README.md) | Exemplos dos e-mails enviados ao cliente em cada status da OS |
 | [Relatórios](docs/reports/README.md) | Relatórios de testes E2E e evidências de qualidade e segurança |
 
 ## Vídeo da entrega
@@ -790,6 +791,14 @@ As chamadas de preço têm concorrência máxima de quatro, com prazo total de d
 A API local retorna 400 para formato de código inválido, 404 para código ausente,
 503 para cota externa esgotada, 504 para timeout e 502 para falha ou resposta inválida
 do serviço externo.
+
+### E-mails de status da OS
+
+O cliente recebe um e-mail na abertura da OS (`received`) e a cada mudança de status ([ADR-019](docs/adr/adr-019-notificacao-cada-mudanca-status.md)). Em `awaiting_approval`, o e-mail traz o
+orçamento e os links de decisão (ver a próxima seção); nos demais status, informa a nova situação e
+o próximo passo. Uma falha no envio é registrada em log e não desfaz a operação.
+
+Os exemplos de todos os e-mails estão em [docs/emails](docs/emails/README.md).
 
 ### Aprovação de orçamento por e-mail
 
