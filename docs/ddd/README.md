@@ -33,13 +33,13 @@ O Event Storming foi feito para os três fluxos principais do sistema. Cada boar
 
 ### Criação da Ordem de Serviço
 
-Da identificação do cliente por CPF/CNPJ e do veículo até o envio do orçamento para aprovação, passando pelo diagnóstico e pela inclusão de serviços, peças e insumos. Inclui o cadastro de cliente e veículo quando eles ainda não existem, a consulta à tabela FIPE e as exceções da abertura da OS.
+Da identificação do cliente por CPF/CNPJ e do veículo até o envio do orçamento para aprovação, passando pelo diagnóstico e pela inclusão de serviços, peças e insumos. Inclui o cadastro de cliente e veículo quando eles ainda não existem, a consulta à tabela FIPE e as exceções da abertura da OS. Mostra também os avisos por e-mail ao cliente na abertura da OS e no início do diagnóstico.
 
 ![Event Storming — Criação da Ordem de Serviço](event-storming-1-criacao-os.png)
 
 ### Acompanhamento da Ordem de Serviço
 
-Do envio do orçamento por e-mail à entrega do veículo: decisão do cliente (aprovação ou recusa, pelo link do e-mail ou pela API), pagamento, execução, finalização e notificações. Inclui as consultas do cliente, da equipe e do administrador durante a jornada.
+Do envio do orçamento por e-mail à entrega do veículo: decisão do cliente (aprovação ou recusa, pelo link do e-mail ou pela API), pagamento, execução, finalização e entrega, com um aviso por e-mail ao cliente a cada mudança de status. Inclui as consultas do cliente, da equipe e do administrador durante a jornada.
 
 ![Event Storming — Acompanhamento da Ordem de Serviço](event-storming-2-acompanhamento-os.png)
 
