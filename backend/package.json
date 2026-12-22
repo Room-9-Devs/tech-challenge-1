@@ -30,6 +30,7 @@
     "security:scan": "node scripts/trivy-scan.js all",
     "security:scan:fs": "node scripts/trivy-scan.js fs",
     "security:scan:image": "node scripts/trivy-scan.js image",
+    "emails:preview": "ts-node -P tsconfig.test.json -r tsconfig-paths/register scripts/preview-emails.ts",
     "typeorm": "typeorm-ts-node-commonjs",
     "migration:generate": "npm run typeorm -- migration:generate -d src/infrastructure/database/typeorm/data-source.ts",
     "migration:generate:container": "npm run typeorm -- migration:generate -d src/infrastructure/database/typeorm/data-source.ts",

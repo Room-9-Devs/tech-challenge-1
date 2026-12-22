@@ -15,7 +15,7 @@ flowchart TB
     os["<b>Ordem de Serviço</b><br/>[Componente: controllers + use cases]<br/>OS, itens, orçamento, pagamento<br/>e regras de transição de status."]
     aprov["<b>Aprovação do Orçamento</b><br/>[Componente: controller + use cases]<br/>Páginas HTML abertas pelo link do<br/>e-mail; token de uso único com validade."]
     estoque["<b>Estoque</b><br/>[Componente: controllers + use cases]<br/>Peças e insumos, saldos,<br/>reservas e movimentações."]
-    notif["<b>Notificações</b><br/>[Componente: event handler + adaptador]<br/>Reage à mudança de status da OS<br/>e envia e-mails pelo Resend."]
+    notif["<b>Notificações</b><br/>[Componente: event handler + adaptador]<br/>Reage à abertura e à mudança de<br/>status da OS e envia e-mails pelo Resend."]
     hist["<b>Histórico de Eventos</b><br/>[Componente: controllers + event handlers]<br/>Auditoria dos eventos de domínio<br/>e catálogo de tipos de evento."]
     indic["<b>Indicadores</b><br/>[Componente: controller + use cases]<br/>Estatísticas das OS por período<br/>e tempos de cada OS."]
   end
@@ -37,7 +37,7 @@ flowchart TB
   aprov -->|"Muda o status da OS"| os
   os -->|"Lê veículo (dono)<br/>e serviços"| cadastros
   os -->|"Reserva, baixa e libera itens<br/>[mesma transação]"| estoque
-  os -.->|"work_order.status_changed<br/>[in-process]"| notif
+  os -.->|"work_order.created e<br/>work_order.status_changed<br/>[in-process]"| notif
   os -.->|"Eventos de domínio<br/>[in-process]"| hist
   notif -->|"Gera o token do link"| aprov
   notif -->|"Envia e-mails<br/>[HTTPS]"| resend
@@ -73,7 +73,7 @@ flowchart TB
 | **Identidade e Acesso** | Identidade e Acesso (genérico) | Login com JWT (access token + refresh token opaco), renovação, logout e troca de senha. Cadastro de **clientes** e de **colaboradores**, criando o perfil e o usuário de acesso na mesma transação. Consulta, alteração e exclusão (lógica) de usuários. Gestão de papéis. Guards que protegem as rotas. | `AuthController` (`/auth`), `UsersController` (`/users`), `PermissionsController` (`/permissions`), `JwtAuthGuard`, `RolesGuard`, serviços de JWT, refresh token e hash scrypt | Autenticação JWT para APIs administrativas; identificação do cliente por CPF/CNPJ; CRUD de clientes; validação de CPF/CNPJ |
 | **Cadastros** | Cadastros (suporte) | CRUD de veículos, cada um vinculado ao usuário dono (validação de placa), e consulta do preço na tabela FIPE. CRUD do catálogo de serviços (`repairs`). | `VehiclesController` (`/vehicles`), `RepairsController` (`/repairs`), `ParallelumFipeGateway` | CRUD de veículos e serviços; validação da placa |
 | **Estoque** | Estoque (suporte) | CRUD de peças e insumos (`products`), com o saldo criado junto com o produto. Consulta de saldos (quantidade, reservado e disponível) e movimentações de entrada, saída e ajuste. | `ProductsController` (`/products`), `StockController` (`/stock`), use cases de `products` e `stock` | CRUD de peças e insumos; controle de estoque |
-| **Notificações** | Notificações | Escuta `work_order.status_changed`. Em `awaiting_approval`, gera o token de aprovação e envia o orçamento com os links para aprovar ou recusar; em `completed`, avisa que o serviço foi concluído. Uma falha no envio é registrada em log e não desfaz a mudança de status. | `WorkOrderNotificationHandler`, `EmailWorkOrderNotifier`, `ResendEmailSender`, templates de e-mail | Envio do orçamento para aprovação |
+| **Notificações** | Notificações | Escuta `work_order.created` e `work_order.status_changed`. Em `awaiting_approval`, gera o token de aprovação e envia o orçamento com os links para aprovar ou recusar; na abertura e nas demais mudanças de status, avisa o cliente da nova situação e do próximo passo. Uma falha no envio é registrada em log e não desfaz a mudança de status. | `WorkOrderNotificationHandler`, `EmailWorkOrderNotifier`, `ResendEmailSender`, templates de e-mail | Envio do orçamento para aprovação |
 | **Histórico de Eventos** | Transversal (auditoria) | Grava na tabela `events` os eventos de domínio de todos os contextos, por meio de handlers de auditoria. Expõe o histórico por entidade e o catálogo de tipos de evento. É a base dos Indicadores. | `EventsController` (`/events`), `EventTypesController` (`/event-types`), handlers `*-event-audit.handler` | Base do monitoramento do tempo médio de execução |
 | **Indicadores** | Indicadores | Consultas de leitura sobre as OS e o histórico de eventos: OS iniciadas e concluídas, tempo médio de conclusão, tempo médio entre transições e foto por status, num período; e os tempos de cada etapa de uma OS. | `StatsController` (`/stats`), `GET /work-orders/:id/stats`, use cases de `work-order-stats` | Monitoramento do tempo médio de execução |
 
@@ -83,11 +83,14 @@ flowchart TB
 
 | Transição para | Efeito no estoque | Notificação |
 |---|---|---|
+| `received` (abertura) | — | E-mail de veículo recebido e OS aberta |
+| `under_diagnosis` | — | E-mail de diagnóstico iniciado |
 | `awaiting_approval` | Reserva as peças e insumos da OS | E-mail com o orçamento e os links de aprovação |
-| `approved` | Baixa a reserva e registra a saída (movimentação `OUT`) | — |
-| `cancelled` (recusa) | Libera a reserva | — |
-| `in_progress` | Só é permitida depois da confirmação do pagamento | — |
+| `approved` | Baixa a reserva e registra a saída (movimentação `OUT`) | E-mail de orçamento aprovado |
+| `cancelled` (recusa) | Libera a reserva | E-mail de OS cancelada |
+| `in_progress` | Só é permitida depois da confirmação do pagamento | E-mail de serviço iniciado |
 | `completed` | — | E-mail de serviço concluído |
+| `delivered` | — | E-mail de veículo entregue |
 
 O fluxo completo é `received` → `under_diagnosis` → `awaiting_approval` → `approved` → `in_progress` → `completed` → `delivered`, e `cancelled` só a partir de `awaiting_approval` (recusa do orçamento). Ver [ADR-010](../adr/adr-010-reserva-estoque-orcamento.md).
 
@@ -159,6 +162,7 @@ Os controllers chamam os use cases, que dependem das portas da camada de aplica�
 - [ADR-010 — Reserva de Estoque no Envio do Orçamento](../adr/adr-010-reserva-estoque-orcamento.md)
 - [ADR-011 — Aprovação do Orçamento da OS por Link no E-mail](../adr/adr-011-aprovacao-orcamento-por-email.md)
 - [ADR-012 — Cálculo das Estatísticas a partir do Histórico de Eventos](../adr/adr-012-estatisticas-por-eventos.md)
+- [ADR-019 — Notificação do Cliente na Abertura e a Cada Mudança de Status da OS](../adr/adr-019-notificacao-cada-mudanca-status.md)
 - [Event Storming — Criação da Ordem de Serviço](../ddd/README.md#criação-da-ordem-de-serviço)
 - [Event Storming — Acompanhamento da Ordem de Serviço](../ddd/README.md#acompanhamento-da-ordem-de-serviço)
 - [Event Storming — Gestão de peças e insumos](../ddd/README.md#gestão-de-peças-e-insumos)

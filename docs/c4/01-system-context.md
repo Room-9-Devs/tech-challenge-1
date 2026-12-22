@@ -42,7 +42,7 @@ C4Context
 
 | Pessoa | Descrição | Principais interações |
 |---|---|---|
-| **Cliente** | Pessoa física ou jurídica que solicita serviços na oficina. | É cadastrado pelo Atendente. Recebe por e-mail o orçamento, com links para aprovar ou recusar, e o aviso de conclusão do serviço. Aprova ou recusa o orçamento pelo link do e-mail (sem login) ou pela API (com login). Pela API, também acompanha as próprias OS e consulta o catálogo de serviços. |
+| **Cliente** | Pessoa física ou jurídica que solicita serviços na oficina. | É cadastrado pelo Atendente. Recebe por e-mail o orçamento, com links para aprovar ou recusar, e um aviso na abertura e a cada mudança de status da OS. Aprova ou recusa o orçamento pelo link do e-mail (sem login) ou pela API (com login). Pela API, também acompanha as próprias OS e consulta o catálogo de serviços. |
 | **Atendente** | Colaborador que recebe o cliente e o veículo. | Identifica ou cadastra clientes e veículos; consulta o preço do veículo na tabela FIPE; cria a Ordem de Serviço; envia o orçamento para aprovação; confirma o pagamento; entrega o veículo. Mantém o catálogo de serviços, peças e insumos e o estoque. |
 | **Mecânico** | Colaborador que realiza o trabalho técnico. | Inicia e conclui o diagnóstico; adiciona serviços e itens à OS; inicia a execução; conclui o serviço. |
 | **Administrador** | Colaborador responsável pelo acesso ao sistema e pela gestão da oficina. | Gerencia usuários e papéis: consulta e exclui usuários, lista os papéis disponíveis e altera o papel de um usuário. Consulta os indicadores das ordens de serviço. |
@@ -59,7 +59,7 @@ C4Context
 
 | Sistema | Descrição | Integração |
 |---|---|---|
-| **[Resend](https://resend.com/)** | Serviço externo de e-mails transacionais. | O contexto de **Notificações** reage à mudança de status da Ordem de Serviço e chama a API REST do Resend, que envia o e-mail ao Cliente. São dois e-mails: **orçamento aguardando aprovação** (com os links para aprovar ou recusar) e **serviço concluído**. |
+| **[Resend](https://resend.com/)** | Serviço externo de e-mails transacionais. | O contexto de **Notificações** reage à abertura e à mudança de status da Ordem de Serviço e chama a API REST do Resend, que envia o e-mail ao Cliente. São dois tipos de e-mail: **orçamento aguardando aprovação** (com os links para aprovar ou recusar) e **aviso de status**, para a abertura e os demais status da OS. |
 | **[FIPE (Parallelum)](https://fipe.parallelum.com.br/)** | API pública que expõe a tabela FIPE de preços médios de veículos. | O contexto de **Cadastros** consulta a API v2 da Parallelum para obter o preço de um veículo pelo código FIPE. O token de assinatura é opcional; sem ele, vale a cota pública. |
 
 ## Referências
@@ -70,6 +70,7 @@ C4Context
 - [ADR-004 — Escolha do ORM da Aplicação](../adr/adr-004-escolha-orm.md)
 - [ADR-006 — Envio de E-mails Transacionais](../adr/adr-006-envio-emails.md)
 - [ADR-011 — Aprovação do Orçamento da OS por Link no E-mail](../adr/adr-011-aprovacao-orcamento-por-email.md)
+- [ADR-019 — Notificação do Cliente na Abertura e a Cada Mudança de Status da OS](../adr/adr-019-notificacao-cada-mudanca-status.md)
 - [Event Storming — Criação da Ordem de Serviço](../ddd/README.md#criação-da-ordem-de-serviço)
 - [Event Storming — Acompanhamento da Ordem de Serviço](../ddd/README.md#acompanhamento-da-ordem-de-serviço)
 - [Linguagem Ubíqua — Oficina Mecânica](../ddd/linguagem-ubiqua.md)

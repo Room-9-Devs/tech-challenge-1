@@ -152,19 +152,19 @@ describe('EmailWorkOrderNotifier', () => {
     );
   });
 
-  it('should send the completion email to the client', async () => {
-    await notifier.notifyCompleted(order);
+  it('should send the status email to the client', async () => {
+    await notifier.notifyStatusChanged(order, WorkOrderStatus.IN_PROGRESS);
 
     const [email] = emailSender.getSentEmails();
     expect(email.to).toBe('maria@cliente.com');
-    expect(email.subject).toBe('Serviço da OS-0042/2026 concluído');
+    expect(email.subject).toBe('Serviço da OS-0042/2026 iniciado');
     expect(email.html).toContain('Fiat Uno - ABC1D23');
   });
 
   it('should fall back to the username when the client profile is missing', async () => {
     profiles.findById.mockResolvedValue(null);
 
-    await notifier.notifyCompleted(order);
+    await notifier.notifyStatusChanged(order, WorkOrderStatus.COMPLETED);
 
     expect(emailSender.getSentEmails()[0].html).toContain('Olá, maria.silva!');
   });

@@ -113,6 +113,7 @@ As decisões arquiteturais estão registradas nos ADRs:
 | [ADR-012](../adr/adr-012-estatisticas-por-eventos.md) | Estatísticas calculadas a partir do histórico de eventos |
 | [ADR-013](../adr/adr-013-analise-estatica-sonarqube.md) | Análise estática com SonarQube |
 | [ADR-014](../adr/adr-014-analise-vulnerabilidades-trivy.md) | Análise de vulnerabilidades com Trivy |
+| [ADR-019](../adr/adr-019-notificacao-cada-mudanca-status.md) | Aviso ao cliente na abertura e a cada mudança de status |
 
 ---
 
@@ -172,6 +173,9 @@ sequenceDiagram
   UoW->>DB: grava o status, marca o token como usado e revoga os demais
   DB-->>UC: commit
   UC->>Pub: publish work_order.status_changed
+  Pub->>Notif: handle (approved)
+  Notif->>Resend: e-mail de orçamento aprovado
+  Resend-->>Cliente: e-mail
   Aprov-->>Cliente: página de confirmação da decisão
 ```
 

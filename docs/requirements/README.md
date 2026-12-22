@@ -37,7 +37,7 @@ Requisitos do **Sistema de Gestão da Oficina Mecânica**, conforme a solução 
 | RF-11 | Alterar o status da OS conforme as etapas do atendimento: Recebida, Em diagnóstico, Aguardando aprovação, Aprovada, Em execução, Finalizada, Entregue e Cancelada. | `staff`, `admin` | Essencial | `PATCH /work-orders/:id/status` |
 | RF-12 | Confirmar o pagamento da OS aprovada. | `staff`, `admin` | Complementar | `POST /work-orders/:id/payment-confirmation` |
 | RF-13 | Consultar o andamento das próprias OS pela API. | `client` | Essencial | `GET /work-orders`, `GET /work-orders/:id` |
-| RF-14 | Avisar o cliente por e-mail quando o serviço for concluído. | *sistema* | Complementar | `WorkOrderNotificationHandler` |
+| RF-14 | Avisar o cliente por e-mail na abertura da OS e a cada mudança de status. | *sistema* | Essencial | `WorkOrderNotificationHandler`, [ADR-019](../adr/adr-019-notificacao-cada-mudanca-status.md) |
 
 ### Gestão administrativa
 

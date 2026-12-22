@@ -119,13 +119,15 @@ flowchart LR
   orc1 -.- n2
   n3["O Sistema reserva as peças e envia o e-mail com os links de aprovação"]
   orc2 -.- n3
+  n4["O Sistema avisa o cliente por e-mail na abertura e no início do diagnóstico"]
+  os1 -.- n4
 
   classDef ator fill:#dbe4ff,stroke:#364fc7,color:#1c2a6b
   classDef objeto fill:#f1f3f5,stroke:#495057,color:#212529
   classDef nota fill:#fff3bf,stroke:#f08c00,color:#5c3c00,stroke-dasharray:4 3
   class cliente,atendente,mecanico,sistema ator
   class v1,doc,v2,os1,v3,itens,orc1,orc2 objeto
-  class n1,n2,n3 nota
+  class n1,n2,n3,n4 nota
 ```
 
 > **Imagem:** [domain-storytelling-2-abertura-orcamento.png](domain-storytelling-2-abertura-orcamento.png)
@@ -178,13 +180,15 @@ flowchart LR
   pecas -.- n2
   n3["Sem a confirmação, a execução não começa"]
   pag -.- n3
+  n4["O Sistema também avisa a aprovação, o início da execução e a entrega"]
+  aviso -.- n4
 
   classDef ator fill:#dbe4ff,stroke:#364fc7,color:#1c2a6b
   classDef objeto fill:#f1f3f5,stroke:#495057,color:#212529
   classDef nota fill:#fff3bf,stroke:#f08c00,color:#5c3c00,stroke-dasharray:4 3
   class cliente,atendente,mecanico,sistema ator
   class orc1,pecas,os1,pag,os2,v1,os3,aviso,v2,os4 objeto
-  class n1,n2,n3 nota
+  class n1,n2,n3,n4 nota
 ```
 
 > **Imagem:** [domain-storytelling-3-aprovacao-execucao.png](domain-storytelling-3-aprovacao-execucao.png)
@@ -216,7 +220,7 @@ flowchart LR
   orc1 -.- n1
   n2["Voltam a ficar disponíveis para outros orçamentos"]
   pecas -.- n2
-  n3["OS cancelada é um status final"]
+  n3["Status final; o Sistema avisa o cliente por e-mail"]
   os1 -.- n3
 
   classDef ator fill:#dbe4ff,stroke:#364fc7,color:#1c2a6b
@@ -238,7 +242,7 @@ flowchart LR
 | OS, Orçamento, Serviços e peças | Agregado Ordem de Serviço e seus itens | [Modelo de Domínio](modelo-de-dominio.md#3-agregados) |
 | Peças reservadas | Agregado Estoque (reserva, baixa e liberação) | [ADR-010](../adr/adr-010-reserva-estoque-orcamento.md) |
 | Veículo, CPF/CNPJ | Agregados Veículo e Usuário; objetos de valor `Cpf` e `Cnpj` | [Modelo de Domínio](modelo-de-dominio.md#5-objetos-de-valor) |
-| Link do e-mail, Aviso de conclusão | Política de notificação (`WorkOrderNotificationHandler`) | [Eventos de Domínio](eventos-de-dominio.md#reações-a-eventos) |
+| Link do e-mail, avisos por e-mail | Política de notificação (`WorkOrderNotificationHandler`) | [Eventos de Domínio](eventos-de-dominio.md#reações-a-eventos) |
 | Atividades numeradas | Comandos e eventos do Event Storming | [Event Storming](README.md#event-storming) |
 
 Os termos usados nas histórias seguem a [Linguagem Ubíqua](linguagem-ubiqua.md).

@@ -20,7 +20,7 @@
       "@/*": ["./src/*"]
     }
   },
-  "exclude": ["test", "dist", "node_modules"],
+  "exclude": ["test", "scripts", "dist", "node_modules"],
   "watchOptions": {
     "watchFile": "fixedPollingInterval",
     "watchDirectory": "fixedPollingInterval",

@@ -149,7 +149,7 @@ classDiagram
     class WorkOrderNotificationHandler {
       <<event handler>>
       +onApplicationBootstrap()
-      -handle(event)
+      -handle(orderId, status)
     }
     class IssueWorkOrderApprovalTokenUseCase {
       +execute(order) string
@@ -177,7 +177,7 @@ classDiagram
     class WorkOrderNotifier {
       <<port>>
       +notifyAwaitingApproval(order, token) void
-      +notifyCompleted(order) void
+      +notifyStatusChanged(order, status) void
     }
     class EmailSender {
       <<port>>
@@ -198,7 +198,7 @@ classDiagram
     }
     class EmailWorkOrderNotifier {
       +notifyAwaitingApproval(order, token) void
-      +notifyCompleted(order) void
+      +notifyStatusChanged(order, status) void
     }
     class ResendEmailSender {
       +send(input) void
@@ -230,7 +230,7 @@ classDiagram
   NestDomainEventPublisher ..|> DomainEventPublisher
   NestDomainEventPublisher --> DomainEventEmitter
   DomainEventEmitter ..|> DomainEventSubscriber
-  WorkOrderNotificationHandler --> DomainEventSubscriber : assina status_changed
+  WorkOrderNotificationHandler --> DomainEventSubscriber : assina created e status_changed
   WorkOrderNotificationHandler --> IssueWorkOrderApprovalTokenUseCase
   WorkOrderNotificationHandler --> WorkOrderNotifier
   EmailWorkOrderNotifier ..|> WorkOrderNotifier
@@ -252,9 +252,9 @@ classDiagram
 
    Depois, `WorkOrder.changeStatus` aplica a regra de transição; ao sair de `awaiting_approval`, os links de aprovação são revogados. Se qualquer passo falhar, nada é gravado.
 4. Depois do commit, o use case publica `WorkOrderStatusChangedEvent` pela porta `DomainEventPublisher`. `NestDomainEventPublisher` repassa ao `DomainEventEmitter` (EventEmitter2, no mesmo processo).
-5. `WorkOrderNotificationHandler`, inscrito em `work_order.status_changed`, reage:
+5. `WorkOrderNotificationHandler`, inscrito em `work_order.created` (abertura da OS) e em `work_order.status_changed`, reage à mudança:
    - `awaiting_approval`: gera o token com `IssueWorkOrderApprovalTokenUseCase` e envia o orçamento com os links;
-   - `completed`: envia o aviso de serviço concluído.
+   - demais status: envia o aviso da nova situação e do próximo passo.
 
    O e-mail sai por `EmailWorkOrderNotifier` → `ResendEmailSender`. Uma falha no envio é registrada em log e não desfaz a mudança de status.
 

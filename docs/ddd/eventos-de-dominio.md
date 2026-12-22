@@ -184,10 +184,11 @@ Além da auditoria, alguns eventos disparam reações automáticas (políticas d
 
 | Evento | Condição | Reação | Handler |
 |---|---|---|---|
+| `work_order.created` | — | E-mail para o cliente avisando que o veículo foi recebido e a OS foi aberta | `WorkOrderNotificationHandler` |
 | `work_order.status_changed` | `to = awaiting_approval` | Gera o token de aprovação e envia ao cliente o e-mail com o orçamento e os links para aprovar ou recusar | `WorkOrderNotificationHandler` |
-| `work_order.status_changed` | `to = completed` | E-mail de serviço concluído para o cliente | `WorkOrderNotificationHandler` |
+| `work_order.status_changed` | `to` = qualquer outro status (`under_diagnosis`, `approved`, `in_progress`, `completed`, `delivered`, `cancelled`) | E-mail para o cliente com o novo status e o próximo passo | `WorkOrderNotificationHandler` |
 
-As notificações são best-effort: uma falha ao montar ou enviar o e-mail é registrada em log e não desfaz a mudança de status.
+As notificações são best-effort: uma falha ao montar ou enviar o e-mail é registrada em log e não desfaz a abertura nem a mudança de status da OS.
 
 ## Extensibilidade
 

@@ -11,7 +11,10 @@ import {
 import { IssueWorkOrderApprovalTokenUseCase } from '@/application/use-cases/work-order-approvals/issue-work-order-approval-token/issue-work-order-approval-token.use-case';
 import { WorkOrder } from '@/domain/entities/work-order.entity';
 import { WorkOrderStatus } from '@/domain/entities/work-order-status.enum';
-import { WorkOrderStatusChangedEvent } from '@/domain/events/work-order.events';
+import {
+  WorkOrderCreatedEvent,
+  WorkOrderStatusChangedEvent,
+} from '@/domain/events/work-order.events';
 import {
   WORK_ORDER_REPOSITORY,
   WorkOrderRepository,
@@ -21,22 +24,10 @@ import {
   DomainEventSubscriber,
 } from '@/application/ports/domain-event-subscriber.port';
 
-// Política "Notificar Cliente": reage à mudança de status sem que o caso de uso conheça os e-mails.
+// Política "Notificar Cliente": reage à abertura e à mudança de status da OS sem que o caso de uso conheça os e-mails.
 @Injectable()
 export class WorkOrderNotificationHandler implements OnApplicationBootstrap {
   private readonly logger = new Logger(WorkOrderNotificationHandler.name);
-
-  private readonly notifications: Partial<
-    Record<WorkOrderStatus, (order: WorkOrder) => Promise<void>>
-  > = {
-    [WorkOrderStatus.AWAITING_APPROVAL]: async (order) =>
-      this.notifier.notifyAwaitingApproval(
-        order,
-        await this.issueApprovalToken(order),
-      ),
-    [WorkOrderStatus.COMPLETED]: (order) =>
-      this.notifier.notifyCompleted(order),
-  };
 
   constructor(
     @Inject(WORK_ORDER_REPOSITORY) private readonly orders: WorkOrderRepository,
@@ -47,33 +38,53 @@ export class WorkOrderNotificationHandler implements OnApplicationBootstrap {
 
   onApplicationBootstrap(): void {
     this.domainEventSubscriber.on(
+      'work_order.created',
+      (event: WorkOrderCreatedEvent) =>
+        this.handle(event.entityId, WorkOrderStatus.RECEIVED),
+    );
+    this.domainEventSubscriber.on(
       'work_order.status_changed',
-      this.handle.bind(this),
+      (event: WorkOrderStatusChangedEvent) =>
+        this.handle(event.entityId, event.metadata.to),
     );
   }
 
   // O publisher aguarda os handlers: um erro aqui viraria 500 com o status já gravado.
-  private async handle(event: WorkOrderStatusChangedEvent): Promise<void> {
-    const notify = this.notifications[event.metadata.to];
-    if (!notify) return;
-
+  private async handle(
+    workOrderId: string,
+    status: WorkOrderStatus,
+  ): Promise<void> {
     try {
-      const order = await this.orders.findById(event.entityId);
+      const order = await this.orders.findById(workOrderId);
       if (!order) {
         this.logger.warn(
-          `OS ${event.entityId} não encontrada. Notificação não enviada.`,
+          `OS ${workOrderId} não encontrada. Notificação não enviada.`,
         );
         return;
       }
 
-      await notify(order);
+      await this.notify(order, status);
     } catch (error) {
       const failure = error instanceof Error ? error : new Error(String(error));
       this.logger.error(
-        `Falha ao notificar a mudança de status da OS ${event.entityId}: ${failure.message}`,
+        `Falha ao notificar o status ${status} da OS ${workOrderId}: ${failure.message}`,
         failure.stack,
       );
     }
+  }
+
+  // Usa o status do evento, não o da OS recarregada, que pode já ter mudado de novo.
+  private async notify(
+    order: WorkOrder,
+    status: WorkOrderStatus,
+  ): Promise<void> {
+    if (status !== WorkOrderStatus.AWAITING_APPROVAL) {
+      return this.notifier.notifyStatusChanged(order, status);
+    }
+    return this.notifier.notifyAwaitingApproval(
+      order,
+      await this.issueApprovalToken(order),
+    );
   }
 
   // Sem token o e-mail ainda sai, só que sem os links: o cliente pode decidir pelo sistema.

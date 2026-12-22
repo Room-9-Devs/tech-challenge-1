@@ -57,6 +57,9 @@ report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
 *.tsbuildinfo
 backend/coverage
 
+# Prévia dos e-mails (npm run emails:preview)
+backend/emails-preview
+
 # SonarQube scanner
 .scannerwork
 
