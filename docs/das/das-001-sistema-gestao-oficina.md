@@ -45,7 +45,7 @@ Substituir as anotações manuais e planilhas da oficina por uma API que organiz
 - Política de reposição de estoque (estoque mínimo, alertas e pedidos de compra)
 - Notificações por outros canais além do e-mail (SMS, push, WhatsApp)
 - Mensageria externa: os eventos de domínio são publicados em memória
-- Ambiente de produção em nuvem, monitoramento e alertas
+- Ambiente de produção em nuvem e alertas
 
 ---
 
@@ -60,7 +60,7 @@ Substituir as anotações manuais e planilhas da oficina por uma API que organiz
 | Integração APIs | REST com OpenAPI/Swagger e HATEOAS; Resend (e-mail); API FIPE da Parallelum |
 | Segurança | JWT com refresh token opaco, hash scrypt para senhas, SHA-256 para tokens de aprovação |
 | Qualidade | Jest, ESLint, Prettier, SonarQube, Trivy |
-| Observabilidade | Logs da aplicação (Logger do NestJS) e histórico de eventos no banco |
+| Observabilidade | OpenTelemetry (traces, métricas e logs), logs em JSON (Pino), Grafana e histórico de eventos no banco |
 | Infraestrutura | Docker, Docker Compose, GitHub Actions |
 
 ---
@@ -114,6 +114,7 @@ As decisões arquiteturais estão registradas nos ADRs:
 | [ADR-013](../adr/adr-013-analise-estatica-sonarqube.md) | Análise estática com SonarQube |
 | [ADR-014](../adr/adr-014-analise-vulnerabilidades-trivy.md) | Análise de vulnerabilidades com Trivy |
 | [ADR-019](../adr/adr-019-notificacao-cada-mudanca-status.md) | Aviso ao cliente na abertura e a cada mudança de status |
+| [ADR-020](../adr/adr-020-observabilidade-opentelemetry.md) | Observabilidade com OpenTelemetry |
 
 ---
 
@@ -221,7 +222,7 @@ sequenceDiagram
 | Análise de vulnerabilidades | ✓ | Trivy no CI, sem achados `HIGH`/`CRITICAL` corrigíveis ([relatório](../reports/analise-vulnerabilidades-trivy.md)) |
 | Análise estática | ✓ | SonarQube local; não bloqueia *pull requests* |
 | Pipeline CI/CD configurado | ✗ | O CI executa apenas o Trivy; testes e SonarQube rodam localmente e não há deploy automatizado |
-| Monitoramento e alertas ativos | ✗ | Apenas logs da aplicação e histórico de eventos |
+| Monitoramento e alertas ativos | ✗ | Traces, métricas e logs com OpenTelemetry e Grafana no ambiente local; ainda não há alertas |
 | Documentação de API | ✓ | Swagger em `/docs` e coleção do Postman ([API](../api/README.md)) |
 
 ---

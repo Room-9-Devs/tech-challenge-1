@@ -100,4 +100,5 @@ Variáveis de ambiente relevantes para os containers:
 - [ADR-011 — Aprovação do Orçamento da OS por Link no E-mail](../adr/adr-011-aprovacao-orcamento-por-email.md)
 - [ADR-013 — Análise Estática de Código com SonarQube](../adr/adr-013-analise-estatica-sonarqube.md)
 - [ADR-019 — Notificação do Cliente na Abertura e a Cada Mudança de Status da OS](../adr/adr-019-notificacao-cada-mudanca-status.md)
+- [ADR-020 — Observabilidade com OpenTelemetry](../adr/adr-020-observabilidade-opentelemetry.md)
 - [Modelo de Dados](../database/README.md)
