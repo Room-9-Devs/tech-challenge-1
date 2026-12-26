@@ -24,6 +24,12 @@ configMapGenerator:
       - DATABASE_SSL=false
       # Porta do host mapeada para o Gateway (ver k8s/scripts/kind-config.yaml)
       - APP_PUBLIC_URL=http://localhost:8080
+      # Traces, métricas e logs para o Collector (k8s/infra/observability). Sem ele no ar, a API funciona normalmente
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector.observability:4318
+      - OTEL_RESOURCE_ATTRIBUTES=deployment.environment.name=kind
+      # Padrão de 60 s: curto aqui para acompanhar o teste do HPA
+      - OTEL_METRIC_EXPORT_INTERVAL=15000
+      - OTEL_METRIC_EXPORT_TIMEOUT=10000
 
 # Secret gerado a partir de secrets.env (não versionado; criado por kind-up.sh a partir do .example)
 secretGenerator:

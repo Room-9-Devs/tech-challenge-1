@@ -1,0 +1,27 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Observabilidade do cluster (não é da aplicação): OpenTelemetry Collector e Grafana.
+# Aplicada à parte, pelo kind-up.sh. Ver docs/k8s/README.md.
+namespace: observability
+
+resources:
+  - namespace.yaml
+  - collector-rbac.yaml
+  - collector.yaml
+  - grafana-lgtm.yaml
+
+# Com sufixo de hash: mudar a configuração ou o dashboard reinicia os pods no próximo apply
+configMapGenerator:
+  - name: otel-collector-config
+    files:
+      - config.yaml=collector-config.yaml
+  - name: grafana-dashboards
+    files:
+      - dashboards/provider.yaml
+      - dashboards/oficina-backend.json
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: oficina-mecanica
+    includeSelectors: false

@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# Sobe o ambiente local completo: cluster kind, "RDS local", metrics-server, Envoy Gateway e a aplicação.
-# Uso: k8s/scripts/kind-up.sh        (a partir de qualquer pasta)
+# Sobe o ambiente local completo: cluster kind, "RDS local", metrics-server, Envoy Gateway,
+# observabilidade (OpenTelemetry Collector e Grafana) e a aplicação.
+# Uso: k8s/scripts/kind-up.sh                         (a partir de qualquer pasta)
+#      OBSERVABILITY=false k8s/scripts/kind-up.sh     (sem Collector e Grafana, para poupar memória)
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -29,6 +31,11 @@ kubectl apply --server-side -f "https://github.com/envoyproxy/gateway/releases/d
 kubectl -n envoy-gateway-system wait --for=condition=Available deployment/envoy-gateway --timeout=180s
 kubectl apply -k "$ROOT/k8s/infra/kind-gateway"
 
+if [ "${OBSERVABILITY:-true}" = "true" ]; then
+  echo ">> Observabilidade (OpenTelemetry Collector e Grafana)"
+  kubectl apply -k "$ROOT/k8s/infra/observability"
+fi
+
 echo ">> Imagem da aplicação"
 docker build --target production -t "$IMAGE" "$ROOT/backend"
 kind load docker-image "$IMAGE" --name "$CLUSTER"
@@ -46,5 +53,15 @@ echo ">> Aplicando a aplicação (kustomize overlay kind)"
 kubectl apply -k "$ROOT/k8s/overlays/kind"
 kubectl -n oficina rollout status deployment/oficina-backend --timeout=300s
 
+if [ "${OBSERVABILITY:-true}" = "true" ]; then
+  echo ">> Aguardando o Collector e o Grafana (a primeira execução baixa as imagens)"
+  # Não é essencial: a aplicação funciona sem a observabilidade
+  kubectl -n observability rollout status daemonset/otel-collector --timeout=300s || true
+  kubectl -n observability rollout status deployment/grafana-lgtm --timeout=600s || true
+fi
+
 echo
 echo "Pronto: http://localhost:8080/health  |  http://localhost:8080/docs"
+if [ "${OBSERVABILITY:-true}" = "true" ]; then
+  echo "Grafana: kubectl -n observability port-forward svc/grafana-lgtm 3001:3000  ->  http://localhost:3001"
+fi
