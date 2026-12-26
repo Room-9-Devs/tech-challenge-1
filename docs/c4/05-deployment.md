@@ -113,6 +113,8 @@ flowchart TD
             CM["ConfigMap + Secret"] -.-> PODS
             MS["metrics-server"] --> HPA["HPA"]
             HPA --> PODS
+            PODS -->|"OTLP"| OC["OpenTelemetry Collector<br/>(ns observability)"]
+            OC --> GF["Grafana, Tempo,<br/>Prometheus e Loki"]
         end
         RDS[("rds-local<br/>postgres:18-alpine<br/>rede docker 'kind'")]
     end
@@ -126,4 +128,5 @@ flowchart TD
 | Cluster | kind, nome `oficina`, criado por [kind-up.sh](../../k8s/scripts/kind-up.sh) |
 | Controller do Gateway | Envoy Gateway; o Service do Envoy é `NodePort` 30080, mapeado para a porta 8080 do host |
 | Aplicação | Namespace `oficina`: Deployment (imagem `oficina-backend:local`), Service, ConfigMap, Secret, HPA e PodDisruptionBudget |
+| Observabilidade | Namespace `observability`: OpenTelemetry Collector (DaemonSet) e `grafana/otel-lgtm`, com acesso por `kubectl port-forward` ([ADR-020](../adr/adr-020-observabilidade-opentelemetry.md)) |
 | Banco | Container `rds-local` (`postgres:18-alpine`) na rede docker `kind`, porta 55432 no host. No EKS será um RDS |

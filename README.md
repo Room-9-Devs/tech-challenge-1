@@ -634,6 +634,8 @@ docker compose --profile observability up -d --build -V
 
 As métricas são enviadas a cada 60 segundos. Cada log gravado durante uma requisição leva o `trace_id`, que localiza o trace correspondente.
 
+No Kubernetes local, o Collector e o Grafana sobem com o `kind-up.sh`, com um dashboard pronto (ver [docs/k8s](docs/k8s/README.md#observabilidade)).
+
 - **O que é coletado:** requisições HTTP, handlers do NestJS, consultas SQL, chamadas à FIPE e ao Resend, pool de conexões e runtime do Node.js (event loop, heap e garbage collector). As probes (`/health`) ficam de fora.
 - **Dados sensíveis:** o token do link de aprovação e a query string são substituídos por `REDACTED` em todos os spans, e os valores dos parâmetros SQL não são registrados. Não inclua tokens nem dados pessoais nas mensagens de log.
 - **Formato dos logs:** JSON em produção ou com a telemetria ligada; nos demais casos, o log padrão do NestJS.

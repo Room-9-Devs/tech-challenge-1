@@ -24,6 +24,12 @@ flowchart TD
     P1 --> DB["PostgreSQL (RDS / rds-local)"]
     P2 --> DB
     P3 --> DB
+
+    subgraph OBS["Namespace observability"]
+        OC["OpenTelemetry Collector (DaemonSet)"] --> G["Grafana, Tempo, Prometheus e Loki"]
+    end
+    D -->|"OTLP: traces, métricas e logs"| OC
+    KL["Kubelet"] -->|"CPU e memória"| OC
 ```
 
 ## Conteúdo
@@ -39,6 +45,7 @@ flowchart TD
 | PodDisruptionBudget | [base/pdb.yaml](../../k8s/base/pdb.yaml) | Mantém ao menos 1 pod durante manutenção de nós |
 | Gateway / HTTPRoute | [base/gateway.yaml](../../k8s/base/gateway.yaml), [base/httproute.yaml](../../k8s/base/httproute.yaml) | Ponto de entrada HTTP; encaminha `/` para o Service |
 | GatewayClass | [infra/kind-gateway/](../../k8s/infra/kind-gateway) | Liga o Gateway ao controller (Envoy Gateway); fica fora da base porque muda por ambiente |
+| Observabilidade | [infra/observability/](../../k8s/infra/observability) | OpenTelemetry Collector e Grafana, no namespace `observability` ([Observabilidade](#observabilidade)) |
 | Banco local | [local-db/docker-compose.yml](../../k8s/local-db/docker-compose.yml) | Container PostgreSQL que simula o RDS |
 | Job do seed | [jobs/seed/](../../k8s/jobs/seed) | Executa o seed de usuários sob demanda (`scripts/seed.sh`) |
 | Scripts | [scripts/](../../k8s/scripts) | `kind-up.sh`, `kind-down.sh` e `seed.sh` |
@@ -72,12 +79,13 @@ k8s/
       secrets.env.example
   infra/
     kind-gateway/        # GatewayClass + EnvoyProxy (infraestrutura do cluster, aplicada à parte)
+    observability/       # OpenTelemetry Collector, Grafana e dashboard (também aplicada à parte)
 ```
 
 - **Base:** os manifestos completos, com valores padrão. O `kustomization.yaml` aplica o namespace `oficina` a todos os recursos e fixa a tag da imagem em `images`.
 - **Overlay:** um `kustomization.yaml` que aponta para `../../base` e muda só o necessário. O overlay `kind` usa:
   - `images`: troca `ghcr.io/room-9-devs/tech-challenge-backend:vX.Y.Z` por `oficina-backend:local`;
-  - `configMapGenerator` com `behavior: merge`: sobrescreve `DATABASE_HOST`, `DATABASE_SSL` e `APP_PUBLIC_URL` no ConfigMap da base;
+  - `configMapGenerator` com `behavior: merge`: sobrescreve `DATABASE_HOST`, `DATABASE_SSL` e `APP_PUBLIC_URL` no ConfigMap da base e acrescenta as variáveis `OTEL_*`;
   - `resources` com `clienttrafficpolicy.yaml`: habilita HTTP/1.0 no Envoy, para o teste do HPA com o `ab`;
   - `secretGenerator` com `envs`: cria o Secret `oficina-secrets` a partir de `secrets.env` (ignorado pelo git);
   - `generatorOptions.disableNameSuffixHash`: mantém os nomes `oficina-config` e `oficina-secrets` estáveis.
@@ -115,7 +123,7 @@ kustomize edit set image ghcr.io/room-9-devs/tech-challenge-backend=ghcr.io/room
 
 ### Pré-requisitos
 
-[Docker](https://docs.docker.com/get-docker/), [kind](https://kind.sigs.k8s.io/docs/user/quick-start/#installation) e [kubectl](https://kubernetes.io/docs/tasks/tools/). As portas **8080** e **55432** do host devem estar livres. Em Windows, rode os scripts pelo Git Bash ou WSL.
+[Docker](https://docs.docker.com/get-docker/), [kind](https://kind.sigs.k8s.io/docs/user/quick-start/#installation) e [kubectl](https://kubernetes.io/docs/tasks/tools/). As portas **8080** e **55432** do host devem estar livres. Reserve 6 GB de memória para o Docker: com a observabilidade, o cluster usou cerca de 4 GB sob carga. Em Windows, rode os scripts pelo Git Bash ou WSL.
 
 ### Executar os scripts no Windows
 
@@ -139,7 +147,7 @@ Ou abra o Git Bash na pasta do projeto (botão direito na pasta, "Open Git Bash 
 bash k8s/scripts/kind-up.sh
 ```
 
-O script cria um cluster chamado `oficina` (não mexe nos seus outros clusters) e executa, em ordem, os passos manuais abaixo.
+O script cria um cluster chamado `oficina` (não mexe nos seus outros clusters) e executa, em ordem, os passos manuais abaixo. Para poupar memória, `OBSERVABILITY=false bash k8s/scripts/kind-up.sh` não instala o Collector nem o Grafana; a aplicação funciona do mesmo jeito.
 
 ### Passo a passo manual
 
@@ -161,15 +169,18 @@ kubectl apply --server-side -f https://github.com/envoyproxy/gateway/releases/do
 kubectl -n envoy-gateway-system wait --for=condition=Available deployment/envoy-gateway --timeout=180s
 kubectl apply -k k8s/infra/kind-gateway
 
-# 5. Imagem da aplicação, carregada no cluster
+# 5. Observabilidade (opcional): OpenTelemetry Collector e Grafana
+kubectl apply -k k8s/infra/observability
+
+# 6. Imagem da aplicação, carregada no cluster
 docker build --target production -t oficina-backend:local backend
 kind load docker-image oficina-backend:local --name oficina
 
-# 6. Secret local (não versionado)
+# 7. Secret local (não versionado)
 cp k8s/overlays/kind/secrets.env.example k8s/overlays/kind/secrets.env
 #    opcional: coloque um JWT_SECRET forte (openssl rand -hex 32) e a RESEND_API_KEY
 
-# 7. Aplicação
+# 8. Aplicação
 kubectl apply -k k8s/overlays/kind
 kubectl -n oficina rollout status deployment/oficina-backend
 ```
@@ -264,6 +275,24 @@ kubectl -n oficina delete job oficina-seed     # antes de rodar de novo
 
 O Job é removido sozinho 1 hora depois de terminar (`ttlSecondsAfterFinished`). Os seeds de reparos, produtos e tipos de evento não passam por aqui: a própria aplicação os executa no boot.
 
+### Observabilidade
+
+O backend envia traces, métricas e logs por OTLP ao **OpenTelemetry Collector**, que identifica o pod de origem, coleta CPU e memória do kubelet e encaminha tudo ao Grafana ([ADR-020](../adr/adr-020-observabilidade-opentelemetry.md)).
+
+```bash
+kubectl -n observability get pods
+kubectl -n observability port-forward svc/grafana-lgtm 3001:3000
+```
+
+Abra <http://localhost:3001> e, em **Dashboards**, o **Oficina - Backend**: requisições, latência p95 e erros por rota, CPU e memória por pod com a meta do HPA, erros nos logs e traces lentos. Para vê-lo em movimento, deixe-o aberto durante o [teste do HPA](#testar-o-hpa).
+
+- **Um Collector por nó** (DaemonSet), porque cada um lê apenas o kubelet do próprio nó. O Service usa `internalTrafficPolicy: Local` para entregar a telemetria ao Collector do mesmo nó.
+- **Permissões:** o Collector tem uma ClusterRole somente de leitura (pods, namespaces, ReplicaSets e `nodes/stats`).
+- **Segurança:** o namespace usa o perfil `restricted`. O Grafana não pede login e, por isso, só é acessível por `port-forward`; não o exponha pelo Gateway.
+- **Dados temporários:** o Grafana usa `emptyDir`, e o histórico se perde quando o pod é recriado. O `otel-lgtm` serve para desenvolvimento e demonstração.
+- **Outro ambiente (ex.: EKS):** defina `OTEL_EXPORTER_OTLP_ENDPOINT` no overlay e aponte o exportador de [collector-config.yaml](../../k8s/infra/observability/collector-config.yaml) para a plataforma escolhida. Sem a variável, a telemetria fica desligada.
+- **Alterar o dashboard:** edite-o no Grafana, exporte o JSON para [dashboards/oficina-backend.json](../../k8s/infra/observability/dashboards/oficina-backend.json) e rode `kubectl apply -k k8s/infra/observability`.
+
 ### Operação
 
 ```bash
@@ -289,6 +318,7 @@ bash k8s/scripts/kind-down.sh --volumes    # remove também os dados do banco
 | Variável | Onde | Observação |
 |---|---|---|
 | `NODE_ENV`, `PORT`, `TZ`, `DATABASE_HOST/PORT/NAME`, `DATABASE_SSL`, `JWT_EXPIRES_IN`, `AUTH_THROTTLE_LIMIT`, `WORK_ORDER_APPROVAL_TTL_HOURS`, `TRUST_PROXY`, `APP_PUBLIC_URL`, `EMAIL_FROM` | ConfigMap `oficina-config` | Não sensíveis |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_RESOURCE_ATTRIBUTES`, `OTEL_METRIC_EXPORT_INTERVAL`, `OTEL_METRIC_EXPORT_TIMEOUT` | ConfigMap `oficina-config`, só no overlay `kind` | Telemetria; sem o endereço, fica desligada |
 | `DATABASE_USER`, `DATABASE_PASSWORD`, `JWT_SECRET`, `RESEND_API_KEY`, `FIPE_API_TOKEN`, `EMAIL_REDIRECT_TO` | Secret `oficina-secrets` | Nunca versionar valores reais |
 
 - `DATABASE_SSL=true` é obrigatório no RDS (TLS). No `rds-local` fica `false`.
