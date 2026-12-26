@@ -68,10 +68,11 @@ Definida em [docker-compose.yml](../../docker-compose.yml). Todos os containers 
 | `adminer` | `adminer:latest` | 8080 | — | Ferramenta de apoio para consultar o banco; servidor padrão `postgres`. Reinicia sempre (`restart: always`). |
 | `sonarqube` | `sonarqube:26.9.0.129388-community` | 9000 | `sonarqube_data`, `sonarqube_extensions`, `sonarqube_logs` | Só sobe com `docker compose --profile sonar up -d`. Depende do `sonar-db` saudável. |
 | `sonar-db` | `postgres:18-alpine` | — | `sonar_db_data` | Banco exclusivo do SonarQube, acessível apenas pela rede interna. Só sobe com o profile `sonar`. |
+| `otel-lgtm` | `grafana/otel-lgtm:0.44.0` | 3001 (Grafana), 4318 (OTLP) | `otel_lgtm_data` | Recebe e exibe traces, métricas e logs. Só sobe com `docker compose --profile observability up -d`. |
 
 Os containers `backend` e `postgres` usam o fuso `America/Sao_Paulo`, inclusive no `now()` do banco.
 
-`backend` e `postgres` formam a solução; `adminer`, `sonarqube` e `sonar-db` são ferramentas de apoio ao desenvolvimento.
+`backend` e `postgres` formam a solução; `adminer`, `sonarqube`, `sonar-db` e `otel-lgtm` são ferramentas de apoio ao desenvolvimento.
 
 ### GitHub Actions
 

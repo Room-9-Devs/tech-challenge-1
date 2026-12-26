@@ -105,6 +105,8 @@ import {
 } from './application/use-cases/work-order-approvals/issue-work-order-approval-token/issue-work-order-approval-token.use-case';
 import { GetWorkOrderApprovalUseCase } from './application/use-cases/work-order-approvals/get-work-order-approval/get-work-order-approval.use-case';
 import { DecideWorkOrderApprovalUseCase } from './application/use-cases/work-order-approvals/decide-work-order-approval/decide-work-order-approval.use-case';
+import { TelemetryShutdownService } from './infrastructure/telemetry/telemetry-shutdown.service';
+
 const DEFAULT_WORK_ORDER_APPROVAL_TTL_HOURS = 72;
 
 @Module({
@@ -228,6 +230,7 @@ const DEFAULT_WORK_ORDER_APPROVAL_TTL_HOURS = 72;
     GetWorkOrderApprovalUseCase,
     DecideWorkOrderApprovalUseCase,
     CurrentUserInterceptor,
+    TelemetryShutdownService,
   ],
 })
 export class AppModule {}

@@ -214,6 +214,7 @@ As decisões estão registradas em [ADRs](docs/adr/README.md). As principais:
 - ESLint + Prettier
 - Docker + Docker Compose
 - Kubernetes (Kustomize, HPA, Gateway API), testado no kind
+- OpenTelemetry, Pino e Grafana (traces, métricas e logs)
 - SonarQube (análise estática) e Trivy (análise de vulnerabilidades)
 
 ## Banco de dados
@@ -252,6 +253,7 @@ cp .env.example .env
 | `APP_PUBLIC_URL` | Opcional. Endereço público da API usado nos links de aprovação do e-mail. |
 | `WORK_ORDER_APPROVAL_TTL_HOURS` | Validade, em horas, dos links de aprovação (padrão 72). |
 | `FIPE_API_TOKEN` | Opcional. Token de assinatura da API FIPE; sem ele, vale a cota pública. |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | Opcional. Destino de traces, métricas e logs (ver [Observabilidade](#observabilidade)). Sem ela, a telemetria fica desligada. |
 
 ### Execução com Docker Compose
 
@@ -287,6 +289,7 @@ Serviços do `docker-compose.yml`:
 | `postgres` | 5432 | `postgres:18-alpine`, com volume persistente `postgres_data` e healthcheck. |
 | `adminer` | 8080 | Interface web para consultar o banco. |
 | `sonarqube`, `sonar-db` | 9000 | Análise estática. Só sobem com o profile `sonar` (ver [Qualidade e segurança](#qualidade-e-segurança)). |
+| `otel-lgtm` | 3001 (Grafana), 4318 (OTLP) | Traces, métricas e logs. Só sobe com o profile `observability` (ver [Observabilidade](#observabilidade)). |
 
 Com a aplicação no ar, a documentação da API fica em <http://localhost:3000/docs>.
 
@@ -605,6 +608,36 @@ O comando sai com código 1 se houver achados `HIGH`/`CRITICAL`. A primeira exec
 
 > O script ([backend/scripts/trivy-scan.js](backend/scripts/trivy-scan.js)) envia ao container só os arquivos versionados pelo git, em vez de montar a pasta, porque o bind mount do Docker Desktop no Windows é lento demais para percorrer o `node_modules`. Ao atualizar o Trivy, mude a versão no script e no workflow.
 
+## Observabilidade
+
+A API é instrumentada com **OpenTelemetry** ([ADR-020](docs/adr/adr-020-observabilidade-opentelemetry.md)) e envia traces, métricas e logs por OTLP. No desenvolvimento, eles vão para o `otel-lgtm`, um container com OpenTelemetry Collector, Tempo, Prometheus, Loki e Grafana.
+
+1. Defina no `backend/.env`:
+
+```bash
+OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-lgtm:4318   # http://localhost:4318 se a API rodar fora do Docker
+```
+
+2. Suba o ambiente. O `--build -V` só é necessário na primeira vez, para instalar as dependências novas no container:
+
+```bash
+docker compose --profile observability up -d --build -V
+```
+
+3. Use a API e abra o Grafana em <http://localhost:3001> (`admin` / `admin`). Em **Explore**:
+
+| Sinal | Fonte | Exemplo |
+|---|---|---|
+| Traces | Tempo | `{ resource.service.name = "oficina-backend" }` |
+| Métricas | Prometheus | `histogram_quantile(0.95, sum by (le, http_route) (rate(http_server_request_duration_seconds_bucket[5m])))` |
+| Logs | Loki | `{service_name="oficina-backend"}` |
+
+As métricas são enviadas a cada 60 segundos. Cada log gravado durante uma requisição leva o `trace_id`, que localiza o trace correspondente.
+
+- **O que é coletado:** requisições HTTP, handlers do NestJS, consultas SQL, chamadas à FIPE e ao Resend, pool de conexões e runtime do Node.js (event loop, heap e garbage collector). As probes (`/health`) ficam de fora.
+- **Dados sensíveis:** o token do link de aprovação e a query string são substituídos por `REDACTED` em todos os spans, e os valores dos parâmetros SQL não são registrados. Não inclua tokens nem dados pessoais nas mensagens de log.
+- **Formato dos logs:** JSON em produção ou com a telemetria ligada; nos demais casos, o log padrão do NestJS.
+
 ## Estrutura de diretórios
 
 ```
@@ -627,6 +660,8 @@ O comando sai com código 1 se houver achados `HIGH`/`CRITICAL`. A primeira exec
 │   │   ├── infrastructure/
 │   │   │   ├── database/        # TypeORM (entidades, mappers, repositórios, migrations), seeds
 │   │   │   ├── http/            # controllers, DTOs, guards, filtros, HATEOAS, páginas HTML
+│   │   │   ├── logging/         # logs em JSON (Pino)
+│   │   │   ├── telemetry/       # OpenTelemetry
 │   │   │   └── services/        # JWT, hash de senha, Resend, FIPE, publicação de eventos
 │   │   ├── shared/              # paginação e apresentação
 │   │   ├── config/
@@ -674,7 +709,7 @@ O índice completo está em [docs/README.md](docs/README.md):
 | [DDD](docs/ddd/README.md) | Event Storming, modelo de domínio, eventos, Linguagem Ubíqua e glossário |
 | [C4](docs/c4/README.md) | Arquitetura em quatro níveis: contexto, containers, componentes e código |
 | [Modelo de dados](docs/database/README.md) | DER conceitual e DER físico |
-| [ADRs](docs/adr/README.md) | As 19 decisões de arquitetura |
+| [ADRs](docs/adr/README.md) | As 20 decisões de arquitetura |
 | [DAS](docs/das/README.md) | Design Approval Sheet: escopo, arquitetura, diagrama de sequência, riscos e mitigações e checklist de qualidade |
 | [Kubernetes](docs/k8s/README.md) | Manifestos (Kustomize), cluster local com kind, HPA, Gateway API e seed |
 | [API](docs/api/README.md) | Swagger, coleção do Postman e usuários de demonstração |

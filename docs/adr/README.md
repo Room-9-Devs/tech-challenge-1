@@ -23,6 +23,7 @@ Registro das decisões de arquitetura do **Sistema de Gestão da Oficina Mecâni
 | [ADR-017](adr-017-kustomize.md) | Kustomize para Organizar os Manifestos Kubernetes | Aprovado | 18/12/2026 |
 | [ADR-018](adr-018-github-actions-ci-cd.md) | GitHub Actions em vez de Jenkins para o Pipeline de CI/CD | Aprovado | 19/12/2026 |
 | [ADR-019](adr-019-notificacao-cada-mudanca-status.md) | Notificação do Cliente na Abertura e a Cada Mudança de Status da OS | Aprovado | 22/12/2026 |
+| [ADR-020](adr-020-observabilidade-opentelemetry.md) | Observabilidade com OpenTelemetry | Proposto | 25/12/2026 |
 
 A justificativa da escolha do banco de dados está no [ADR-002](adr-002-banco-dados.md).
 
