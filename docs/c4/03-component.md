@@ -140,6 +140,8 @@ backend/src/
 ├── infrastructure/
 │   ├── http/            # controllers, DTOs, guards, HATEOAS, filtros e páginas HTML
 │   ├── database/        # entidades ORM, mappers, repositórios, migrations e seeds
+│   ├── logging/         # logs em JSON (Pino)
+│   ├── telemetry/       # instrumentação OpenTelemetry
 │   └── services/        # adaptadores técnicos (JWT, hash, Resend, FIPE, eventos)
 └── shared/              # paginação e apresentação (marca, formatadores)
 ```
@@ -163,6 +165,7 @@ Os controllers chamam os use cases, que dependem das portas da camada de aplica�
 - [ADR-011 — Aprovação do Orçamento da OS por Link no E-mail](../adr/adr-011-aprovacao-orcamento-por-email.md)
 - [ADR-012 — Cálculo das Estatísticas a partir do Histórico de Eventos](../adr/adr-012-estatisticas-por-eventos.md)
 - [ADR-019 — Notificação do Cliente na Abertura e a Cada Mudança de Status da OS](../adr/adr-019-notificacao-cada-mudanca-status.md)
+- [ADR-020 — Observabilidade com OpenTelemetry](../adr/adr-020-observabilidade-opentelemetry.md)
 - [Event Storming — Criação da Ordem de Serviço](../ddd/README.md#criação-da-ordem-de-serviço)
 - [Event Storming — Acompanhamento da Ordem de Serviço](../ddd/README.md#acompanhamento-da-ordem-de-serviço)
 - [Event Storming — Gestão de peças e insumos](../ddd/README.md#gestão-de-peças-e-insumos)

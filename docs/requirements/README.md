@@ -110,6 +110,7 @@ Requisitos do **Sistema de Gestão da Oficina Mecânica**, conforme a solução 
 | RNF-16 | Implantação | O ambiente completo sobe localmente com um comando. | `docker compose up` sobe a API e o banco e aplica as migrations; o README traz as instruções de execução local. | [README principal](../../README.md#como-executar) |
 | RNF-17 | Privacidade | O sistema pode ser avaliado sem enviar e-mails a terceiros. | Com `EMAIL_REDIRECT_TO`, todos os e-mails vão para o endereço configurado. | [ADR-006](../adr/adr-006-envio-emails.md) |
 | RNF-18 | Segurança | O login e a renovação de token resistem a tentativas repetidas. | No máximo 20 tentativas por minuto por IP (configurável por `AUTH_THROTTLE_LIMIT`); acima disso, **429**. Cada tentativa registra o IP e o User-Agent de origem. | [Análise OWASP Top 10](../reports/analise-owasp-top-10.md) |
+| RNF-19 | Observabilidade | O caminho de uma requisição pode ser acompanhado de ponta a ponta, sem expor dados sensíveis. | Um único trace reúne HTTP, SQL e chamadas externas; os logs da requisição levam o `trace_id`; tokens de aprovação e query strings não aparecem nos traces. | [ADR-020](../adr/adr-020-observabilidade-opentelemetry.md) |
 
 ## 4. Restrições de projeto
 
