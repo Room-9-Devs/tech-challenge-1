@@ -1,0 +1,69 @@
+# Configuração do OpenTelemetry Collector (vira ConfigMap em kustomization.yaml)
+receivers:
+  # Traces, métricas e logs enviados pela aplicação
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+  # CPU e memória, lidas do kubelet do próprio nó
+  kubelet_stats:
+    collection_interval: 15s
+    auth_type: serviceAccount
+    endpoint: https://${env:K8S_NODE_IP}:10250
+    # O kubelet do kind usa certificado autoassinado
+    insecure_skip_verify: true
+    metric_groups: [node, pod, container]
+
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_percentage: 80
+    spike_limit_percentage: 20
+  # Identifica o pod pelo IP de origem da conexão
+  k8s_attributes:
+    auth_type: serviceAccount
+    filter:
+      node_from_env_var: K8S_NODE_NAME
+    extract:
+      metadata:
+        - k8s.namespace.name
+        - k8s.deployment.name
+        - k8s.pod.name
+        - k8s.pod.uid
+        - k8s.node.name
+    pod_association:
+      - sources:
+          - from: connection
+
+exporters:
+  # Destino dos dados. Para usar outra plataforma, troque só este endereço.
+  otlp_http:
+    endpoint: http://grafana-lgtm:4318
+    # Agrupa os dados antes de enviar
+    sending_queue:
+      batch: {}
+
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+
+service:
+  extensions: [health_check]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, k8s_attributes]
+      exporters: [otlp_http]
+    metrics:
+      receivers: [otlp]
+      processors: [memory_limiter, k8s_attributes]
+      exporters: [otlp_http]
+    # Sem k8s_attributes: o IP de origem não se aplica, e o receiver já informa o pod
+    metrics/kubelet:
+      receivers: [kubelet_stats]
+      processors: [memory_limiter]
+      exporters: [otlp_http]
+    logs:
+      receivers: [otlp]
+      processors: [memory_limiter, k8s_attributes]
+      exporters: [otlp_http]
