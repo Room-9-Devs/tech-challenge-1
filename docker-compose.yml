@@ -102,12 +102,29 @@ services:
     networks:
       - app-network
 
+  # Observabilidade: sobe só com `docker compose --profile observability up -d`
+  # Grafana, Tempo, Prometheus, Loki e o OpenTelemetry Collector em um container (só para desenvolvimento)
+  otel-lgtm:
+    image: grafana/otel-lgtm:0.44.0
+    container_name: tech-challenge-otel-lgtm
+    profiles: ["observability"]
+    ports:
+      # Grafana (a 3000 é do backend)
+      - "3001:3000"
+      # OTLP/HTTP
+      - "4318:4318"
+    volumes:
+      - otel_lgtm_data:/data
+    networks:
+      - app-network
+
 volumes:
   postgres_data:
   sonarqube_data:
   sonarqube_extensions:
   sonarqube_logs:
   sonar_db_data:
+  otel_lgtm_data:
 
 networks:
   app-network:

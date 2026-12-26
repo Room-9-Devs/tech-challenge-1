@@ -1,3 +1,5 @@
+// Primeiro import: o OpenTelemetry precisa iniciar antes dos módulos que ele instrumenta
+import './infrastructure/telemetry/instrumentation';
 import { NestFactory } from '@nestjs/core';
 import { Logger } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
@@ -7,6 +9,8 @@ import { AppValidationPipe } from './infrastructure/http/pipes/app-validation.pi
 import { RepairSeedService } from './infrastructure/database/typeorm/seeds/repair.seed';
 import { ProductSeedService } from './infrastructure/database/typeorm/seeds/product.seed';
 import { EventTypeSeedService } from './infrastructure/database/seeds/event-type.seed';
+import { PinoLoggerService } from './infrastructure/logging/pino-logger.service';
+import { isTelemetryEnabled } from './infrastructure/telemetry/telemetry';
 
 process.on('unhandledRejection', (reason) => {
   new Logger('Process').error(
@@ -15,7 +19,13 @@ process.on('unhandledRejection', (reason) => {
 });
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  // JSON em produção ou com a telemetria ligada; no desenvolvimento, o log colorido do NestJS
+  const structuredLogs =
+    process.env.NODE_ENV === 'production' || isTelemetryEnabled();
+  const app = await NestFactory.create(
+    AppModule,
+    structuredLogs ? { logger: new PinoLoggerService() } : {},
+  );
 
   app.useGlobalPipes(new AppValidationPipe());
   app.getHttpAdapter().getInstance().set('query parser', 'extended');
@@ -77,8 +87,9 @@ async function bootstrap() {
 
   await app.listen(port);
 
-  console.log(`Application is running on: http://localhost:${port}`);
-  console.log(`Swagger documentation: http://localhost:${port}/docs`);
+  const logger = new Logger('Bootstrap');
+  logger.log(`Application is running on: http://localhost:${port}`);
+  logger.log(`Swagger documentation: http://localhost:${port}/docs`);
 }
 
 bootstrap();
